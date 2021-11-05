@@ -4,9 +4,13 @@ Tento framework vznikol na podporu výučby predmetu Vývoj aplikácií pre intr
 
 # Inštálácia
 
-Framework je potrebné stiahnut a rozbalit do adresára v __WWW ROOT__ adresarý. Prípadne priamo naklonovať z repozitára.
+Framework je potrebné stiahnut a rozbalit do adresára v __WWW ROOT__ adresári. Prípadne priamo naklonovať z repozitára.
+
+Ak máte nainštalovaný docker, môže byť umiestnenie ľubovolné. Projekt má v adresári `<root>/docker` základnú konfiguráciu pre spustenie potrebných docker služieb.
 
 # Docker
+
+Pred použítím konfigrácie pre docker je potrebné mat Docker nainštalovaný a spustený.
 
 Framework ma v adresári `<root>/docker` základnú konfiguráciu pre spustenie a debug web aplikácie. Všetky potrebné služby sú v `docker-compose.yml`. Pár informacií k zostaveným službám:
 
