@@ -1,0 +1,1 @@
+Framework má jeden vstupný bod a to súbor `index.php`
