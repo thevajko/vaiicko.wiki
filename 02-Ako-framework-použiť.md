@@ -39,3 +39,7 @@ class TestController  extends AControllerBase
 
 Jediné, čo je potrebné implementovať je metóda `index`, ktorá sa vykoná pokiaľ nie je zadaný aj `GET` parameter `a`. V tomto pripade metódu spustíme zadaním `http://localhost/?c=Test`.
 
+Samozrejme, pokiaľ túto adresu zadáme, skončí beh aplikácie chybou: `Fatal error: Uncaught Error: Call to a member function generate() on string in /var/www/html/App/App.php:53 Stack trace: #0 /var/www/html/index.php(7): App\App->run() #1 {main} thrown in /var/www/html/App/App.php on line 53`
+a to z toho dôvodu, že nemáme určené aký `View` sa bude používať na vykreslenie odpovedi.
+
+
