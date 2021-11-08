@@ -44,3 +44,7 @@ a to z toho dôvodu, že nemáme určené aký `View` sa bude používať na vyk
 
 ## View a generovanie odpovede
 
+Trieda predka `AControllerBase` nám pridáva pomocnú logiku. Z jednoduchého pohľadu máme dve možnosti ako formátovať odpoveď:
+
+### 1, HTML odpoveď
+### 2, JSON odpoveď
