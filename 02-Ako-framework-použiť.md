@@ -7,6 +7,13 @@ Ak máme Vaiijicko spustene cez Docker a zadáme `URL` napr. `http://localhost/?
 1. Parameter __c__ - Obsahuje __prefix__ kontrolera, ktorý sa má použiť pre zavolanie nejakej akcie. Ak tento paramerer nie je prítomný jeho hodnota sa nastaví na hodnotu `Home`.
 1. Parameter __a__ - Definuje, ktorá metóda z kontrolera sa vykona.  Ak tento paramerer nie je prítomný jeho hodnota sa nastaví na hodnotu `index`.
 
+Framework vyberie triedu kontrolera tak, že k hodnotu `GET` parametra `c` doplni ako `'App\Controllers\\' . $_GET['c'] . "Controller";` a následne sa bude snažiť zavolať metódu podľa hodnoty v `GET` parametre `a`.
+
+!!! POZOR !!!
+
+Z toho vypliva, že musíte dodržať veľké a malé písmena v `URL` podľa názvu triedy kontorlera a jeho metód. Ináč framework nebude vedieť nájsť a spustiť logiku podľa parametrov. Dôvod pre takéto riešenie je vytvorenie veľmi jednoduchého a prehĺadného frameworku pre študentov.
+
+Samozrejme, študentom nijako nebrávnime v upravení frameworku podľa vlastnej potreby.
 
 ## Pridanie vlastnej stranky
 
