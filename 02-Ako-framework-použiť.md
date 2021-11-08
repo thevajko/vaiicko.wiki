@@ -42,7 +42,7 @@ Jediné, čo je potrebné implementovať je metóda `index`, ktorá sa vykoná p
 Samozrejme, pokiaľ túto adresu zadáme, skončí beh aplikácie chybou: `Fatal error: Uncaught Error: Call to a member function generate() on string in /var/www/html/App/App.php:53 Stack trace: #0 /var/www/html/index.php(7): App\App->run() #1 {main} thrown in /var/www/html/App/App.php on line 53`
 a to z toho dôvodu, že nemáme určené aký `View` sa bude používať na vykreslenie odpovedi.
 
-## View a generovanie odpovede
+## Generovanie odpovede
 
 Trieda predka `AControllerBase` nám pridáva pomocnú logiku. Z jednoduchého pohľadu máme dve možnosti ako formátovať odpoveď a to buď ako `HTML` alebo ako `JSON`. Podrobnejšie je generovanie odpovede rozobrane v ???.
 
@@ -64,3 +64,14 @@ Výber ktorý súbor s definiciou `View` sa použije, závisí práve od hodnotz
 Pokiaľ chceme vrátiť klientovi odpoveď v vraje `JSON` stačí zavolať v metóde akcie vrátit výsledok metódy `$this->json()`. Táto metóda potrebuje jeden vstupný parameter a to dáta, ktoré chceme serializovať do formátu `JSON` a vrátiť klientovy ako odpoveď.
 
 ## View 
+
+`View` je obyčajný skript, ktorého cielom je zostaviť pre klienta textovú odpoveď v žiadanom tvare. Základný adresát pre `View` je v `<root>/App/Views/` Nasledovná štruktúra predovlene rozdelená podla prefixu použitých kontorlerov.
+
+Základne formátovanie do `HTML` výstupu používa dve grafické šablóny a to:
+
+1. __layout__  - Jedná sa o základne naformátovanie stránky. Obsahuje opakujúci sa `HTML` kód, spoločný pre všetky stránky. Tento súbor sa nachádza v `<root>/App/Views/root.layout.view.php` . Do tohto súbora vchádza `HTML` kód vybranej stránky v pre mennej `$contentHTML`.
+2. __daný view__
+
+
+
+
