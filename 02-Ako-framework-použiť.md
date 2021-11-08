@@ -81,6 +81,46 @@ Kde sú ale dáta? V každom `View` pre danu akciu sú inicializované nasledovn
 
 ## Priklad
 
+Máme 
 
+```php
+<?php
+
+namespace App\Controllers;
+
+use App\Core\AControllerBase;
+use App\Core\Responses\Response;
+
+class HomeController extends AControllerBase
+{
+
+    public function index()
+    {
+        return $this->html(
+            [
+                'meno' => 'študent'
+            ]);
+    }
+
+    public function contact()
+    {
+        return $this->html(
+            []
+        );
+    }
+}
+```
+
+```php
+<?php /** @var Array $data */ ?>
+<div class="container">
+    <div class="row">
+        <div class="col">
+            Ahoj <?=$data['meno'] ?>!
+        </div>
+    </div>
+</div>
+
+```
 
 
