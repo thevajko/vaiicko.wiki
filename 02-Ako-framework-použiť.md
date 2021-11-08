@@ -62,3 +62,5 @@ Výber ktorý súbor s definiciou `View` sa použije, závisí práve od hodnotz
 ### JSON odpoveď
 
 Pokiaľ chceme vrátiť klientovi odpoveď v vraje `JSON` stačí zavolať v metóde akcie vrátit výsledok metódy `$this->json()`. Táto metóda potrebuje jeden vstupný parameter a to dáta, ktoré chceme serializovať do formátu `JSON` a vrátiť klientovy ako odpoveď.
+
+## View 
