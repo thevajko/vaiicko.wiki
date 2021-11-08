@@ -44,7 +44,14 @@ a to z toho dôvodu, že nemáme určené aký `View` sa bude používať na vyk
 
 ## View a generovanie odpovede
 
-Trieda predka `AControllerBase` nám pridáva pomocnú logiku. Z jednoduchého pohľadu máme dve možnosti ako formátovať odpoveď:
+Trieda predka `AControllerBase` nám pridáva pomocnú logiku. Z jednoduchého pohľadu máme dve možnosti ako formátovať odpoveď a to buď ako `HTML` alebo ako `JSON`. Podrobnejšie je generovanie odpovede rozobrane v ???.
 
-### 1, HTML odpoveď
-### 2, JSON odpoveď
+### HTML odpoveď
+
+Ak chceme vrátit klientovi `HTML` odpoveď, tak ako výsledok metódy akcie výsledok metódy ` $this->html()`. Tej môžeme vložiť ako nepovinné vstupné parametre až dve hodnoty:
+
+1, prvy parameter tvoria dáta, ktoré budú predané `View`
+2, druhý parameter je názov súboru s definíciou `View` súboru.
+ 
+
+### JSON odpoveď
