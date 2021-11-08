@@ -37,4 +37,5 @@ class TestController  extends AControllerBase
 }
 ```
 
+Jediné, čo je potrebné implementovať je metóda `index`, ktorá sa vykoná pokiaľ nie je zadaný aj `GET` parameter `a`. V tomto pripade metódu spustíme zadaním `http://localhost/?c=Test`.
 
