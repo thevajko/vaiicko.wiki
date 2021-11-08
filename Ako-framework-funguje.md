@@ -1,3 +1,24 @@
+## Koncept fungovania
+
+Celý koncept fungovania frameworku Vaiičko je postavený na architektonickom vyzore MVC - Model - View - Controller. Úlohou frameworku je odlahčíť programátora od nutných a generických častí programovania a sústrediť jeho pozornosť na časti špecifické pre danú webovú aplikáciu.
+
+Programátor, teda programuje výlučne:
+* __Model__ - Sú triedy, ktoré reprezedntujú čisto dátový stav aplikácie. Tie je možné ukladať cez napr. dátovú službu do ľubovolného perzistentného úložiska
+* __View__ - Je časť logiky, ktorá čisto vykresluje UI pre používateľa. V našom prídpade je výstup tvorený `HTML` kódom.  
+* __Controller__ - Je medzi-vrstva v ktorej sa vykonáva samotná logika aplikácie a reakcia na použivateľské vstupy. V našom prípda webových aplikácií sa jedná o reakciu na `HTTP` dopyt.
+
+## Konvencia rozdelenia logiky a služby
+
+Pre zlepšenie prehľadu výrazne doporučujeme sa držať konvencií frameworku. Ako prvé je potrebné si ujasniť akú logiku idem implementovať a následne ju rozdelím na jednotlivé časti, ktoré zaradím podla ich použitia.
+
+Existuje tu však ešte jedna kategória logiky, ktorá sa nedá vždy dobre zaradiť do časti MVC. Jedná sa o __služby__. Čo tie služby sú? 
+
+Služba je logika, ktorá sa využíva na viacerých častiach aplikácie. Preto je dobre túto logiku zaobaliť do vlastnej triedy.
+
+Príkladom služby je trieda, ktorá komunikuje z databázov a vracia nám dáta vo forme modelov. Takáto služba nie je ani _model_ a ani _controller_ (aj ked ju podvedome budeme zaradovať k modelovej vrstve). Ďaľším príkladom može byť trieda, ktora odosiela e-maily, generuje PDF, získava dáta z Google maps alebo nejakeho WEB API počasia, overuje používateľa či nie je robot (Captcha), vytvára logy, ...
+
+Základom je teda správne oddelenie jednotlivých logických častí a nasledne "zaparkovanie" do správneho "tímu".
+
 ## Vstupný bod
 
 Framework má jeden vstupný bod a to súbor `index.php`. Vo vnútry tohto sriptu sa nachádza:
@@ -22,6 +43,10 @@ Z tohto je potrebné dodržak konvecniu frameworku a používať namespace, v in
 Majme triedu `HomeController`, ktorý sa ma zadefinovanú hodnotu pre namespace ako `App\Controllers`. Trieda `ClassLoader` transformuje tieto udaje na relativnu cestu k súboru `<root>/App/HomeController.php` a pokúsi sa ho načítať ak to bude potrebné.
 
 ## Router
+
+Táto trieda je zodpovedná za interpretáciu URL. To znamena, že ma za úlohu:
+
+1 - Na základe _URL_ určíť, ktorý Controller sa má vykonať
 
 ## Request
 
