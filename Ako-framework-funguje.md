@@ -9,8 +9,11 @@ Programátor, teda programuje výlučne:
 
 ## Konvencia rozdelenia logiky a služby
 
+### Controller
 
-## Služby
+
+
+### Služby
 Pre zlepšenie prehľadu výrazne doporučujeme sa držať konvencií frameworku. Ako prvé je potrebné si ujasniť akú logiku idem implementovať a následne ju rozdelím na jednotlivé časti, ktoré zaradím podla ich použitia.
 
 Existuje tu však ešte jedna kategória logiky, ktorá sa nedá vždy dobre zaradiť do časti MVC. Jedná sa o __služby__. Čo tie služby sú? 
