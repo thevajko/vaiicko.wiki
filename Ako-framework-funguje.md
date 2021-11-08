@@ -9,6 +9,16 @@ Programátor, teda programuje výlučne:
 
 ## Konvencia rozdelenia logiky a služby
 
+Ak stale neviete ako správne zaradiť jednotlivé časti aplikácie, možno Vám pomôže nasledovný text.
+
+### Model
+
+Model predstavuje jeden dátový celok. Pokiaľ máme aplikáciu v ktorej máme používateľov, ktorý sa môžu prihlásiť, logicky, vytvoríme trieru refelktujúcu potreby dát. V prom okamžiku vytvoríme napr. triedu `User`, ktorej pridáme minimálne dva atribúty a to __použivateľské meno a hash hesla pre prihlásenie__.
+
+Dôležité je aby táto trieda obsahovala logiku výlučne týkajúcu sa __dát__ ničoho iného. To znamená vytvorenie get a set metód pre prístup k privatenym atribútom a pridanie metód výlučne pre získanie dodatočných relačných dát. Napríklad: ak používateľ môže pridávať príspevky tak ich chceme vedieť všetky získať. Pridáme teda na úrovni modelu (pridáme ju do našej triedy `User`) metódu `getAllUserComments()`, ktorej návratová hodnota bude tvorená kolekciou komentarov vytvorených daným používateľom.
+
+### View
+
 ### Controller
 
 
