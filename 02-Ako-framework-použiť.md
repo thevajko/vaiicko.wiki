@@ -50,8 +50,10 @@ Trieda predka `AControllerBase` nám pridáva pomocnú logiku. Z jednoduchého p
 
 Ak chceme vrátit klientovi `HTML` odpoveď, tak ako výsledok metódy akcie výsledok metódy ` $this->html()`. Tej môžeme vložiť ako nepovinné vstupné parametre až dve hodnoty:
 
-1, prvy parameter tvoria dáta, ktoré budú predané `View`
-2, druhý parameter je názov súboru s definíciou `View` súboru.
+1. prvy parameter tvoria dáta, ktoré budú predané `View`
+2. druhý parameter je názov súboru s definíciou `View` súboru.
+
+V prípade ak neurčíme ktorý `View` sa má použiť, použije sa prevolené zostavenie, ktoreho prepis by sa dal zapísať nasledovne: `App/Views/<prefix kontorlera>/<akcia>.view.php`
  
 
 ### JSON odpoveď
