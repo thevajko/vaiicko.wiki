@@ -44,9 +44,7 @@ Majme triedu `HomeController`, ktorý sa ma zadefinovanú hodnotu pre namespace 
 
 ## Router
 
-Táto trieda je zodpovedná za interpretáciu URL. To znamena, že ma za úlohu:
-
-1 - Na základe _URL_ určíť, ktorý Controller sa má vykonať
+Jedná sa o veľmi jednoduchú triedu, ktorej úlohou je získať informácie z `URL` o tom, ktorá __metóda__ daného __controllera__ sa má vykonať.
 
 ## Request
 
