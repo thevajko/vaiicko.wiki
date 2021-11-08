@@ -23,7 +23,9 @@ Dôležité je aby táto trieda obsahovala logiku výlučne týkajúcu sa __dát
 
 ### Controller
 
+Pokial je zadaná nejaká `URL`, framework ju interpretuje a zavola jej zodpovedajúcu metódu zodpovedajúceho `controllera`. To znamená, že za zobrazenie danej stránky je zodpovedná __metoda_ kontrolera.
 
+Tento spôsob umožňuje zhlukovať riadenie jednotlivých stránkok webovej aplikácie. Preto môžeme vytvoriť samostatný kontorler pre samostatné logické celkz ako napr.: prihlasovanie a odhlasovanie používateľa, administačné rozhranie správy použivateľov a stránky pristupné bez prihlásenia.
 
 ### Služby
 Pre zlepšenie prehľadu výrazne doporučujeme sa držať konvencií frameworku. Ako prvé je potrebné si ujasniť akú logiku idem implementovať a následne ju rozdelím na jednotlivé časti, ktoré zaradím podla ich použitia.
