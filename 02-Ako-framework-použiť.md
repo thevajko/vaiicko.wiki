@@ -81,7 +81,7 @@ Kde sú ale dáta? V každom `View` pre danu akciu sú inicializované nasledovn
 
 ## Priklad
 
-Máme 
+Máme kontroler `HomeController`, ktorého obsah je:
 
 ```php
 <?php
@@ -102,25 +102,20 @@ class HomeController extends AControllerBase
             ]);
     }
 
-    public function contact()
-    {
-        return $this->html(
-            []
-        );
-    }
 }
 ```
+
+Ako vstupný parameter vkladáme iba dáta vo forme pola. `View` sa teda použije `<root>/App/Views/Home/index.view.php`. Následne dáta vieme vo `View` vypísať:
 
 ```php
 <?php /** @var Array $data */ ?>
 <div class="container">
     <div class="row">
         <div class="col">
-            Ahoj <?=$data['meno'] ?>!
+            Ahoj <?= $data['meno'] ?>!
         </div>
     </div>
 </div>
-
 ```
 
 
