@@ -53,7 +53,14 @@ Ak chceme vrátit klientovi `HTML` odpoveď, tak ako výsledok metódy akcie vý
 1. prvy parameter tvoria dáta, ktoré budú predané `View`
 2. druhý parameter je názov súboru s definíciou `View` súboru.
 
-V prípade ak neurčíme ktorý `View` sa má použiť, použije sa prevolené zostavenie, ktoreho prepis by sa dal zapísať nasledovne: `App/Views/<prefix kontorlera>/<akcia>.view.php`
+Výber ktorý súbor s definiciou `View` sa použije, závisí práve od hodnotz druhého parametru `$viewName`. Ten može byť:
+
+1, V prípade ak neurčíme ktorý `View` sa má použiť, použije sa predvolené vygenerovanie cestky k `View` suboru, ktoreho prepis by sa dal zapísať nasledovne: `App/Views/<prefix kontorlera>/<akcia>.view.php`.
+
+2, Ak zadefunujeme druhý parameter ako string, potom bude zostavenie cesty pre `View` `App/Views/<prefix kontorlera>/<parameter>.view.php`.
+
+
+
  
 
 ### JSON odpoveď
