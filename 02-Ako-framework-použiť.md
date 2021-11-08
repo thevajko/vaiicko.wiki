@@ -59,8 +59,6 @@ Výber ktorý súbor s definiciou `View` sa použije, závisí práve od hodnotz
 2. Ak zadefunujeme druhý parameter ako string, potom bude zostavenie cesty pre `View` `App/Views/<prefix kontorlera>/<parameter>.view.php`.
 3. Ak ho zadefunujeme ako pole stringov, tak potom bude zostavenie cesty pre `View` `App/Views/<parameter[0]>/<parameter[1]>.view.php`.
 
-
-
- 
-
 ### JSON odpoveď
+
+Pokiaľ chceme vrátiť klientovi odpoveď v vraje `JSON` stačí zavolať v metóde akcie vrátit výsledok metódy `$this->json()`. Táto metóda potrebuje jeden vstupný parameter a to dáta, ktoré chceme serializovať do formátu `JSON` a vrátiť klientovy ako odpoveď.
