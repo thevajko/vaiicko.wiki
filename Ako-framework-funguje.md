@@ -19,6 +19,8 @@ Dôležité je aby táto trieda obsahovala logiku výlučne týkajúcu sa __dát
 
 ### View
 
+`View` má obdržať výlučné dáta, ktoré v nejakej forme zobrazí. V našom frameworku mu dáta predprípravý `controller (o tom podrobnejšie neskôr). View by sa preto nemal nijko referenciami odkazovať na ďalšie časti aplikácie. Akceptovateľnú výnimku tvorí spoločná logika pre formátovanie výstupu.
+
 ### Controller
 
 
