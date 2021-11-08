@@ -70,7 +70,16 @@ Pokiaľ chceme vrátiť klientovi odpoveď v vraje `JSON` stačí zavolať v met
 Základne formátovanie do `HTML` výstupu používa dve grafické šablóny a to:
 
 1. __layout__  - Jedná sa o základne naformátovanie stránky. Obsahuje opakujúci sa `HTML` kód, spoločný pre všetky stránky. Tento súbor sa nachádza v `<root>/App/Views/root.layout.view.php` . Do tohto súbora vchádza `HTML` kód vybranej stránky v pre mennej `$contentHTML`.
-2. __daný view__
+2. __daný view__ -  je `View`, ktorý zodpovedá vykresleniu danej stránky. Podorobnejšie sme si to vysvetlitli v časti [HTML odpoveď](#HTML-odpoveď).
+
+### View a predanané dáta
+
+Kde sú ale dáta? V každom `View` pre danu akciu sú inicializované nasledovné premenne:
+
+1. $this - odkazuje na referenciu triedy `ViewResponse`
+2. $data - obsahuje rovnaké dáta ako premenná, ktorú sme umiestnili ako prvý parameter pri volani `$this->html()` na úrovni kontrollera.
+
+## Priklad
 
 
 
