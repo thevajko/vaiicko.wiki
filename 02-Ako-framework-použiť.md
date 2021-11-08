@@ -1,7 +1,7 @@
 Predpokladáme, že framework je nainštalovaný a spustelný. To znamená, že sa po zadaní `URL` zobrazuje zakladne zobrazenie frameworku.
 
 
-## URL a Controll
+## URL a jej preklad na kontroler
 Ak máme Vaiijicko spustene cez Docker a zadáme `URL` napr. `http://localhost/?c=Home&a=contact`, vidíme v `URL` dva `GET` parametre:
 
 1. Parameter __c__ - Obsahuje __prefix__ kontrolera, ktorý sa má použiť pre zavolanie nejakej akcie. Ak tento paramerer nie je prítomný jeho hodnota sa nastaví na hodnotu `Home`.
