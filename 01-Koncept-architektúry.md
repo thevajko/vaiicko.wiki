@@ -1,9 +1,9 @@
 ## Koncept fungovania
 
-Celý koncept fungovania frameworku Vaiičko je postavený na architektonickom vyzore MVC - Model - View - Controller. Úlohou frameworku je odlahčíť programátora od nutných a generických častí programovania a sústrediť jeho pozornosť na časti špecifické pre danú webovú aplikáciu.
+Celý koncept fungovania frameworku _Vaiičk_o je postavený na architektonickom vzore __MVCv2__ - Model - View - Controller. Úlohou frameworku je odlahčíť programátora od nutných a generických častí programovania a sústrediť jeho pozornosť na časti špecifické pre danú webovú aplikáciu.
 
-Programátor, teda programuje výlučne:
-* __Model__ - Sú triedy, ktoré reprezedntujú čisto dátový stav aplikácie. Tie je možné ukladať cez napr. dátovú službu do ľubovolného perzistentného úložiska
+Programátor, programuje výlučne:
+* __Model__ - Sú triedy, ktoré reprezentujú čisto dátový stav aplikácie. Tie je možné ukladať cez napr. dátovú službu do ľubovolného perzistentného úložiska
 * __View__ - Je časť logiky, ktorá čisto vykresluje UI pre používateľa. V našom prídpade je výstup tvorený `HTML` kódom.  
 * __Controller__ - Je medzi-vrstva v ktorej sa vykonáva samotná logika aplikácie a reakcia na použivateľské vstupy. V našom prípda webových aplikácií sa jedná o reakciu na `HTTP` dopyt.
 
