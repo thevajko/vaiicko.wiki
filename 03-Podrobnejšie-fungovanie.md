@@ -77,7 +77,12 @@ Táto trieda kontroluje hlaviču HTTP dopytu a v prípade, že obsahuje `HTTP_X_
 V základe sa jedná o abstraktnú triedu, ktorej úlohou je na základe dát zostaviť odpoved, ktorá sa pošle klientovi. Nachádza sa v súbore `<root>/App/Core/Response.php`. Preto táto trieda neobsahuje žiadnu inú logiku oba abstraktnú metódu `generate()`. Framework obsahuje dve implementácie odpovede: HTMLResnponse a JSONResponse:
 
 ### View Resposne
-Jedná sa triedu, ktorá na základe názvu `view` a dát zostaví HTML odpoveď, ktorá je zaslaná klientovi.
+
+Jedná sa triedu, ktorá na základe názvu `view` súboru a dát zostaví HTML odpoveď, ktorá je zaslaná klientovi. Výber, ktorý súbor s definiciou `View` sa použije, závisí práve od hodntyy rduhého parametru `$viewName`. Ten može byť:
+
+1. V prípade ak neurčíme ktorý `View` sa má použiť, použije sa predvolené vygenerovanie cestky k `View` suboru, ktoreho prepis by sa dal zapísať nasledovne: `App/Views/<prefix kontorlera>/<akcia>.view.php`.
+2. Ak zadefunujeme druhý parameter ako string, potom bude zostavenie cesty pre `View` `App/Views/<prefix kontorlera>/<parameter>.view.php`.
+3. Ak ho zadefunujeme ako pole stringov, tak potom bude zostavenie cesty pre `View` `App/Views/<parameter[0]>/<parameter[1]>.view.php`.
 
 ### JSON Response
 
