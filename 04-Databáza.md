@@ -74,3 +74,7 @@ $u->save();
 
 Framework pokrýva iba tieto elementárne operácie. Pokročilejšie funkcie je potrebné implementovat samostatne.
 
+# PDO Debug režim
+
+V prípade ak potrebuje získať zoznam dopytov, ktoré boli zaslané na DB a aplikácia používa výlučne triedu `Connection` a `Model` je možné ich zobraziť na konci stránky. Stačí ak hodnototu `Configuration::DEBUG_QUERY` nastav=ime na hodnotu `true`.
+
