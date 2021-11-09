@@ -117,7 +117,21 @@ class JsonResponseextends Response
 
 Controller je trieda, ktora obsahuje metody, ktoré vykreslujú jednotlivé stránky. Tieto metódy môžeme nazvať aj akcie. Controller by mal obsahovať metódy, ktoré zostavujú vykreslenie pre podobné stránky. Ak máme administračnú časť, tak každý model má mať svoj kontroler, kde budú akcie pre zobrazenie všerkých zázanomv, editacia a vytvorenie nového a zmazanie.
 
+Na to aby framework zostavil odpoved je potrebné aby návratová hodnota každej metódy akcie bola inštancia potomka triedy `Response`. Z tohto dôvodu obsahuje trieda `AControllerBase` dve pomocné metódy pre vygenerovanie správne zostavenej návratovej hodnoty a to:
+
+* `html()` - Táto metóda zostaví parametre, ktoré vyžaduje konštruktor triedy `ViewResponse` a vráti jeho novú inštanciu. Parametre sa zostavujú nasledovne:
+Výber ktorý súbor s definiciou `View` sa použije, závisí práve od hodnotz druhého parametru `$viewName`. Ten može byť:
+     1. V prípade ak neurčíme ktorý `View` sa má použiť, použije sa predvolené vygenerovanie cestky k `View` suboru, ktoreho prepis by sa dal zapísať nasledovne: `App/Views/<prefix kontorlera>/<akcia>.view.php`.
+     2. Ak zadefunujeme druhý parameter ako string, potom bude zostavenie cesty pre `View` `App/Views/<prefix kontorlera>/<parameter>.view.php`.
+     3. Ak ho zadefunujeme ako pole stringov, tak potom bude zostavenie cesty pre `View` `App/Views/<parameter[0]>/<parameter[1]>.view.php`.
+
+* `json()` - - Táto metóda zostaví parametre, ktoré vyžaduje konštruktor triedy `JsonResponse` a vráti jeho novú inštanciu. 
+
 Každý controller musí byť podomkom triedy `AControllerBase` a je nútený implementovať logiku pre vykreslenie predvolenej stránky akcie `index`. Čo je predvolená akcia.  `AControllerBase`  obsahuje referenciu na inštanciu aplikácie v atribúte `protected App $app;` reps. `$this->app`.
+
+Nasledujú pomocné metódy:
+* `request()` - obsahuje referenciu na inštanciu triedy `Router`
+
 
 # Doručenie dopytu do metódy kontrolera
 
