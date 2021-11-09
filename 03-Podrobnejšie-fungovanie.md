@@ -74,3 +74,10 @@ Táto trieda kontroluje hlaviču HTTP dopytu a v prípade, že obsahuje `HTTP_X_
 Ďalšia užitočná metóda tento triedy je `getValue($key)`, ktorá na daný kľúč hľadá ako index najprv v poli `$_POST` a následne v `$_GET`. Ak ho nenájde vráti hodnotu `null`.
 
 ## Response
+V základe sa jedná o abstraktnú triedu, ktorej úlohou je na základe dát zostaviť odpoved, ktorá sa pošle klientovi. Preto táto trieda neobsahuje žiadnu inú logiku oba abstraktnú metódu `generate()`. Framework obsahuje dve implementácie odpovede: HTMLResnponse a JSONResponse:
+
+### HTML Resposne
+
+### JSON Response
+
+
