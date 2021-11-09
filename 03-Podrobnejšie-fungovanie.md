@@ -132,6 +132,9 @@ Každý controller musí byť podomkom triedy `AControllerBase` a je nútený im
 Nasledujú pomocné metódy:
 * `request()` - obsahuje referenciu na inštanciu triedy `Router`
 
+## Configuration
+
+Je jednoducha trieda obsahujúca čisto verejne konštatny. Jej cieľom je oddeli a zjednodiť konfiguračné veci aplikácie. Nachádza sa  v súbore `<root>/App/Config/Configuration.php`.
 
 # Doručenie dopytu do metódy kontrolera
 
