@@ -118,4 +118,29 @@ Ako vstupný parameter vkladáme iba dáta vo forme pola. `View` sa teda použij
 </div>
 ```
 
+# Získavanie dát z requestu
+
+Ak potrebujeme získať dáta z requestu, tak môžeme použiť tiedu `Request`. Inštancia tejto triedy je doplnená na nasledovné miesto každého controllera: `$this->app->getRequest()`. Ak chceme teda získať parameter `id` môžeme to zapísať nasledovne:
+
+```php
+class HomeController extends AControllerBase
+{
+
+    public function index()
+    {
+        $id = $this->app->getRequest()->getValue("id");
+        $student = DB::getStudent($id);
+        return $this->html(
+            [
+                'meno' => $student->getName()
+            ]);
+    }
+
+}
+```
+
+Pri volaní metódy `$this->app->getRequest()->getValue()`, trieda `Request` hľadá daný index najprv v poli `$_POST` a nasledne v `$_GET`.
+
+
+
 
