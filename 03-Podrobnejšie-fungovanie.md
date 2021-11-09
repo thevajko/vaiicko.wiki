@@ -78,12 +78,53 @@ V základe sa jedná o abstraktnú triedu, ktorej úlohou je na základe dát zo
 
 ### View Resposne
 
-Jedná sa triedu, ktorá na základe názvu `view` súboru a dát zostaví HTML odpoveď, ktorá je zaslaná klientovi. Výber, ktorý súbor s definiciou `View` sa použije, závisí práve od hodntyy rduhého parametru `$viewName`. Ten može byť:
+Jedná sa triedu, ktorá na základe názvu `view` súboru a dát zostaví HTML odpoveď, ktorá je zaslaná klientovi. Trieda sa nachádza v súbore  `<root>/App/Core/ViewResponse.php`. Výsledné zostavenie výužíva dve šablony, ktoré sú:
 
-1. V prípade ak neurčíme ktorý `View` sa má použiť, použije sa predvolené vygenerovanie cestky k `View` suboru, ktoreho prepis by sa dal zapísať nasledovne: `App/Views/<prefix kontorlera>/<akcia>.view.php`.
-2. Ak zadefunujeme druhý parameter ako string, potom bude zostavenie cesty pre `View` `App/Views/<prefix kontorlera>/<parameter>.view.php`.
-3. Ak ho zadefunujeme ako pole stringov, tak potom bude zostavenie cesty pre `View` `App/Views/<parameter[0]>/<parameter[1]>.view.php`.
+1. __layout__  - Jedná sa o základne naformátovanie stránky. Obsahuje opakujúci sa `HTML` kód, spoločný pre všetky stránky. Tento súbor sa nachádza v `<root>/App/Views/root.layout.view.php` . Do tohto súbora vchádza `HTML` kód vybranej stránky v pre mennej `$contentHTML`.
+2. __daný view__ -  je `View`, ktorý zodpovedá vykresleniu danej stránky. Podorobnejšie sme si to vysvetlitli v časti [HTML odpoveď](#HTML-odpoveď).
+
+Generovanie HTML teda najprv vygenereju výstup daného view súbora, ktorý následne vloží do layoutu:
+
+```php
+class ViewResponse extends Response
+{
+    // ...
+    /**
+     * Generates view with data
+     */
+    public function generate() {
+        $data = $this->data;
+
+        // render view
+        require "App" . DIRECTORY_SEPARATOR . "Views" . DIRECTORY_SEPARATOR . $this->viewName . ".view.php";
+
+        // gets current buffer content (a rendered view) and stores it into $contentHTML
+        $contentHTML = ob_get_clean();
+
+        require "App" . DIRECTORY_SEPARATOR . "Views" . DIRECTORY_SEPARATOR . $this->layoutName;
+    }
+    // ...
+}
+```
+
 
 ### JSON Response
 
+Jedná sa triedu, ktorá na základe dát zostaví JSON odpoveď, ktorá je zaslaná klientovi. Trieda sa nachádza v súbore  `<root>/App/Core/JsonResponse.php`. Trieda nastavuje hlavičku odpovede na `Content-Type: application/json'` a následne iba vypíše dodané dáta v JSON formáte:
+
+
+```php
+class JsonResponseextends Response
+{
+    // ...
+    /**
+    * Generates view with data
+    */
+    public function generate() {
+        header('Content-Type: application/json');
+        echo json_encode($this->data);
+    }
+    // ...
+}
+```
 
