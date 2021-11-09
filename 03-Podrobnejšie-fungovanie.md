@@ -151,4 +151,10 @@ $app->run();
 
 Beh skriptu načíta logiku potrebnú pre automatické načítavanie súborov tried, vytvorí novú inštanciu aplikácie a spustí ju.
 
+## Inicializacia aplikácie
 
+Jadrom celého framweoku je trieda `App` nachadzajúca sa v súbore `<root>/App/App.php`. Konštruktor tejnto triedy vytvorí inštanice tried `Router` a `Request`.
+
+Následne sa v súbore index.php zavolá metóda `App->run()`. Ta v provom rade začne zachytávať PHP výstup do buffera, na klienta tým pádom nejde nič. Je teda možné nastaviť luboboľne HTTP hlavičku z konrollera. Zavolá sa metóda triedy Router `processURL()`, ktorá spracuje dáta z `URL` získajú sa tak potrebné informácie na spustenie danej akcie na danom kontrollery. Vytvorí sa jeho inštancia a nastaví sa do neho referencia na inštanciu triedy `App` cez metodu `setApp()`. Po tomto kroku sa zavolá príslušná metóda akcie kontrollera a očakáva sa návratova hodnota, ktorá ma predka triedu `Response`.
+
+Pokiaľ nie je buffer vypísany cez `$response->generate();` tak ho PHP po dobehnuty skriptov vypísa na výstup automaticky.
