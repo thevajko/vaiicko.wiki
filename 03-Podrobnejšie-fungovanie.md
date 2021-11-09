@@ -1,19 +1,3 @@
-## Vstupný bod
-
-Framework má jeden vstupný bod a to súbor `index.php` (všetky HTTP dopyty na aplikáciu idú cez neho) . Vo vnútry tohto sriptu sa nachádza:
-
-```php
-<?php
-require "ClassLoader.php";
-
-use App\App;
-
-$app = new App();
-$app->run();
-```
-
-Beh skriptu načíta logiku potrebnú pre automatické načítavanie súborov tried, vytvorí novú inštanciu aplikácie a spustí ju.
-
 ## ClassLoader
 Ako prvé sa načíta súbor `ClassLoader.php`, ktorý obsahuje triedu `ClassLoader`. Tá ma jedínu jednu úlohu a to registrovať logiku, pomocou ktorej sa budú  automaticky načítavať súbory s triedami na základne namespace a názvu triedy.
 
@@ -127,4 +111,23 @@ class JsonResponseextends Response
     // ...
 }
 ```
+
+# Doručenie dopytu do metódy kontrolera
+
+## Vstupný bod
+
+Framework má jeden vstupný bod a to súbor `index.php` (všetky HTTP dopyty na aplikáciu idú cez neho) . Vo vnútry tohto sriptu sa nachádza:
+
+```php
+<?php
+require "ClassLoader.php";
+
+use App\App;
+
+$app = new App();
+$app->run();
+```
+
+Beh skriptu načíta logiku potrebnú pre automatické načítavanie súborov tried, vytvorí novú inštanciu aplikácie a spustí ju.
+
 
