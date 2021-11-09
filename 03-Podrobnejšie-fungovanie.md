@@ -67,5 +67,10 @@ class Router
 }
 ```
 ## Request
+Jedná sa opäť o jednoduchú triedu, ktorej úlohou je ulahčiť programátorovi prácu zo získavaním parametrov z pola `$_GET` a `$_POST`. Samozrejme, nie je nutné túto triedu používať. Trieda sa nachádza v súbore  `<root>/App/Core/Request.php`.
+
+Táto trieda kontroluje hlaviču HTTP dopytu a v prípade, že obsahuje `HTTP_X_REQUESTED_WITH: xmlhttprequest` trieda označi dopyt za AJAXoví a nastaví hodnotu privátneho atribútu `$this->ajax ` na hodnotu `true`. Túto hodnotu následne volaním metódy `isAjax()`.
+
+Ďalšia užitočná metóda tento triedy je `getValue($key)`, ktorá na daný kľúč hľadá ako index najprv v poli `$_POST` a následne v `$_GET`. Ak ho nenájde vráti hodnotu `null`.
 
 ## Response
