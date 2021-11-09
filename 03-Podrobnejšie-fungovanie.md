@@ -1,6 +1,6 @@
 ## Vstupný bod
 
-Framework má jeden vstupný bod a to súbor `index.php`. Vo vnútry tohto sriptu sa nachádza:
+Framework má jeden vstupný bod a to súbor `index.php` (všetky HTTP dopyty na aplikáciu idú cez neho) . Vo vnútry tohto sriptu sa nachádza:
 
 ```php
 <?php
