@@ -113,6 +113,12 @@ class JsonResponseextends Response
 }
 ```
 
+## Controller
+
+Controller je trieda, ktora obsahuje metody, ktoré vykreslujú jednotlivé stránky. Tieto metódy môžeme nazvať aj akcie. Controller by mal obsahovať metódy, ktoré zostavujú vykreslenie pre podobné stránky. Ak máme administračnú časť, tak každý model má mať svoj kontroler, kde budú akcie pre zobrazenie všerkých zázanomv, editacia a vytvorenie nového a zmazanie.
+
+Každý controller musí byť podomkom triedy `AControllerBase` a je nútený implementovať logiku pre vykreslenie predvolenej stránky akcie `index`. Čo je predvolená akcia.  `AControllerBase`  obsahuje referenciu na inštanciu aplikácie v atribúte `protected App $app;` reps. `$this->app`.
+
 # Doručenie dopytu do metódy kontrolera
 
 ## Vstupný bod
