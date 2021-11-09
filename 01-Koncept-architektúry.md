@@ -1,21 +1,24 @@
 ## Koncept fungovania
 
-Celý koncept fungovania frameworku _Vaiičk_o je postavený na architektonickom vzore __MVCv2__ - Model - View - Controller. Úlohou frameworku je odlahčíť programátora od nutných a generických častí programovania a sústrediť jeho pozornosť na časti špecifické pre danú webovú aplikáciu.
+Celý koncept fungovania frameworku _Vaiičko_ je postavený na architektonickom vzore __MVCv2__ - __Model- View-Controller__. Úlohou frameworku je odľahčiť programátora od nutných a generických častí programovania a sústrediť jeho pozornosť na časti špecifické pre danú webovú aplikáciu.
 
 Programátor, programuje výlučne:
 * __Model__ - Sú triedy, ktoré reprezentujú čisto dátový stav aplikácie. Tie je možné ukladať cez napr. dátovú službu do ľubovolného perzistentného úložiska
-* __View__ - Je časť logiky, ktorá čisto vykresluje UI pre používateľa. V našom prídpade je výstup tvorený `HTML` kódom.  
-* __Controller__ - Je medzi-vrstva v ktorej sa vykonáva samotná logika aplikácie a reakcia na použivateľské vstupy. V našom prípda webových aplikácií sa jedná o reakciu na `HTTP` dopyt.
+* __View__ - Je časť logiky, ktorá čisto vykresľuje UI pre používateľa. V našom prípade je výstup tvorený `HTML` kódom.
+* __Controller__ - Je medzivrstva v ktorej sa vykonáva samotná logika aplikácie a reakcia na používateľské vstupy. V našom prípade webových aplikácií sa jedná o reakciu na `HTTP` dopyt.
 
 ## Konvencia rozdelenia logiky a služby
 
-Ak stale neviete ako správne zaradiť jednotlivé časti aplikácie, možno Vám pomôže nasledovný text.
+Ak stále neviete, ako správne zaradiť jednotlivé časti aplikácie, možno Vám pomôže nasledovný text.
 
 ### Model
 
-Model predstavuje jeden dátový celok. Pokiaľ máme aplikáciu v ktorej máme používateľov, ktorý sa môžu prihlásiť, logicky, vytvoríme trieru refelktujúcu potreby dát. V prom okamžiku vytvoríme napr. triedu `User`, ktorej pridáme minimálne dva atribúty a to __použivateľské meno a hash hesla pre prihlásenie__.
+_Model_ predstavuje jeden _dátový celok_. Pokiaľ máme v aplikácií používateľov, vytvoríme triedu, ktorá bude predstavovať jednotlivého používateľa. 
+Vytvoríme napr. triedu `User`, ktorej pridáme minimálne dva atribúty, a to __použivateľské meno__ a __hash hesla pre prihlásenie__.
 
-Dôležité je aby táto trieda obsahovala logiku výlučne týkajúcu sa __dát__ ničoho iného. To znamená vytvorenie get a set metód pre prístup k privatenym atribútom a pridanie metód výlučne pre získanie dodatočných relačných dát. Napríklad: ak používateľ môže pridávať príspevky tak ich chceme vedieť všetky získať. Pridáme teda na úrovni modelu (pridáme ju do našej triedy `User`) metódu `getAllUserComments()`, ktorej návratová hodnota bude tvorená kolekciou komentarov vytvorených daným používateľom.
+Dôležité je aby táto trieda obsahovala logiku výlučne týkajúcu sa __dát__ používateľa a ničoho iného. To znamená vytvorenie `get` a `set` _metód_ pre prístup k _privátnym atribútom_ a _pridanie metód výlučne pre získanie dodatočných relačných dát_.
+
+__Napríklad:__ ak používateľ môže pridávať príspevky, tak ich chceme vedieť všetky získať. Pridáme teda na úrovni modelu (pridáme ju do našej triedy `User`) metódu `getAllUserComments()`, ktorej návratová hodnota bude tvorená kolekciou komentárov vytvorených daným používateľom.
 
 ### View
 
@@ -30,7 +33,7 @@ Tento spôsob umožňuje zhlukovať riadenie jednotlivých stránkok webovej apl
 ### Služby
 Pre zlepšenie prehľadu výrazne doporučujeme sa držať konvencií frameworku. Ako prvé je potrebné si ujasniť akú logiku idem implementovať a následne ju rozdelím na jednotlivé časti, ktoré zaradím podla ich použitia.
 
-Existuje tu však ešte jedna kategória logiky, ktorá sa nedá vždy dobre zaradiť do časti MVC. Jedná sa o __služby__. Čo tie služby sú? 
+Existuje tu však ešte jedna kategória logiky, ktorá sa nedá vždy dobre zaradiť do časti MVC. Jedná sa o __služby__. Čo tie služby sú?
 
 Služba je logika, ktorá sa využíva na viacerých častiach aplikácie. Preto je dobre túto logiku zaobaliť do vlastnej triedy.
 
