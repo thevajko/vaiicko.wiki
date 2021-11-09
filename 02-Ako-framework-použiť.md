@@ -128,7 +128,7 @@ class HomeController extends AControllerBase
 
     public function index()
     {
-        $id = $this->app->getRequest()->getValue("id");
+        $id = $this->request()->getValue("id");
         $student = DB::getStudent($id);
         return $this->html(
             [
