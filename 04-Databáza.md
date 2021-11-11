@@ -2,7 +2,7 @@
 
 Ako prvé upravíme nastavenie na pripojenie k databáze v konfiguračnej triede `Configuration`, ktorá sa nachádza v `<root>/App/Config/Configuration.php`.
 
-Naša implementácia využíva pre komunikáciu s databázov PHP PDO. Pre získanie referencie na PDO stačí na ľubovolnom mieste v kóde zavolať `Connection::connect()`.
+Naša implementácia využíva pre komunikáciu s databázou `PHP PDO`. Pre získanie referencie na _PDO_ stačí na ľubovolnom mieste v kóde zavolať `Connection::connect()`.
 
 ## Jednoduchý SQL dopyt s parametrami
 
@@ -13,22 +13,22 @@ $pr = Connection::connect()->prepare('SELECT * FROM cars WHERE year > ? AND name
 $pr->execute([2000, "Lada"]);
 $cars = $pr->fetchAll();
 ```
-# Trieda Model 
+# Trieda Model
 
-Pre uľahčenie programovania pri komunikácií s databázovu sme pripravili podpornú triedu `Model` nachádzajúcu sa v `<root>/App/Code/Model.php`.
+Pre uľahčenie programovania pri komunikácií s databázou sme pripravili podpornú anstraktnú triedu `Model` nachádzajúcu sa v `<root>/App/Code/Model.php`.
 
-Táto trieda obsahuje generické altoritmy pre:
-1. riešenie základných CRUD operáci
-2. najdenie záznamu podla ID
-3. získanie zoznamu všekých záznamov
+Táto trieda obsahuje generické algoritmy pre:
+1. riešenie základných CRUD operácií
+2. nájdenie záznamu podla ID
+3. získanie zoznamu všetkých záznamov
 4. konverziu do JSON
 
-Aby ale logika fungovala, musí mať aktuálna trieda ako predka triedu `Model`. Tá je abstraktná a núti potomka implementovať dve metódy:
+Aby ale logika fungovala, musí mať aktuálna trieda _modelu_ ako predka triedu `Model`. Tá je abstraktná a núti potomka implementovať dve metódy:
 
-1. `setDbColumns()` - jej návratovou hodnotu je pole obsahujúce názvy stĺpcov z DB. POZOR! Mapuju sa iba atributy, ktoré sú tu zadané.
-2. `setTableName()` - jej návratovou hodnotou je názov zodpovedajúcej tabulky z DB
+1. `setDbColumns()` - jej návratová hodnota je pole stringov obsahujúce názvy stĺpcov z DB. POZOR! Mapujú sa iba atribúty, ktoré sú tu zadané.
+2. `setTableName()` - jej návratovou hodnotou je názov zodpovedajúcej tabuľky z DB
 
-Pokial máme v databáze tabuľku `Users`, ktorá má stĺpce `id`,`login` a `hash` vytvoríme model nasledovne:
+Pokiaľ máme v databáze tabuľku `Users`, ktorá má stĺpce `id`,`login` a `hash` vytvoríme model nasledovne:
 
 ```php
 class User extends \App\Core\Model
@@ -48,10 +48,10 @@ class User extends \App\Core\Model
     }
 }
 ```
-!!! POZOR !!! nazvy atribútov objektu musia byt verejne a mať rovnaký názov ako sú stĺpce v databáze.
+> !!! POZOR !!! Názvy atribútov objektu musia byt verejne a mať rovnaký názov ako sú stĺpce v databáze.
 
 Následne môžeme začať používať výber používateľov nasledovne:
- 
+
 ```php
 $allUsers = \User::getAll();
 $filteredUsers = \User::getAll("id > ?", [ 10 ]);
@@ -72,9 +72,8 @@ $u->save();
 
 ```
 
-Framework pokrýva iba tieto elementárne operácie. Pokročilejšie funkcie je potrebné implementovat samostatne.
+Framework pokrýva iba tieto elementárne operácie. Pokročilejšie funkcie je potrebné implementovať samostatne.
 
 # PDO Debug režim
 
-V prípade ak potrebuje získať zoznam dopytov, ktoré boli zaslané na DB a aplikácia používa výlučne triedu `Connection` a `Model` je možné ich zobraziť na konci stránky. Stačí ak hodnototu `Configuration::DEBUG_QUERY` nastav=ime na hodnotu `true`.
-
+V prípade ak potrebuje získať zoznam _SQL dopytov_, ktoré boli zaslané na DB a aplikácia používa výlučne triedu `Connection` a `Model` je možné ich zobraziť na konci stránky. Stačí ak hodnotu `Configuration::DEBUG_QUERY` nastavíme na hodnotu `true`.
