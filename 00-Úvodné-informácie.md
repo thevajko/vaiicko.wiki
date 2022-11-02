@@ -6,13 +6,12 @@ Tento framework vznikol na podporu výučby predmetu _Vývoj aplikácií pre int
 
 Framework je potrebné stiahnuť a rozbaliť do __WWW ROOT__ adresára. Prípadne ho priamo naklonovať z repozitára.
 
-Ak máte nainštalovaný _Docker_, môže byť umiestnenie ľubovolné. Projekt má v adresári `<root>/docker` základnú konfiguráciu pre spustenie potrebných služieb.
-
+Ak máte nainštalovaný _Docker_, môže byť umiestnenie ľubovoľné. 
 # Docker
 
 Pred použítím konfigurácie pre _Docker_ je potrebné mať _Docker_ nainštalovaný a spustený.
 
-Framework ma v adresári `<root>/docker` základnú konfiguráciu pre spustenie a debug web aplikácie. Všetky potrebné služby sú v `docker-compose.yml`. Pár informacií k zostaveným službám:
+Framework ma v adresári `<root>/docker` základnú konfiguráciu pre spustenie a debug web aplikácie. Všetky potrebné služby sú v `docker-compose.yml`. Niekoľko informacií k poskytovaným službám:
 
  - __WWW document root__ je nastavený na adresár riešenia. Web bude dostupný na adrese [http://localhost/](http://localhost/). Server má pridaný modul pre ladenie móde" (`xdebug.start_with_request=yes`).
  - webový server beží na __PHP 8.0__ s [__Xdebug 3__](https://xdebug.org/) nastavený na port __9000__ v "auto-štart" móde
