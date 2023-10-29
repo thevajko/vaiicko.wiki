@@ -16,6 +16,6 @@ ale metódu `redirect()`, ktorý vracia iný typ odpovede, a to inštanciu tried
 
 Takto implementovaná akcia presmeruje používateľa na akciu `hello` v kontroléri `Home` vždy, keď do prehliadača zadá URL
 adresu: [http://localhost/?c=Home&a=hi](http://localhost/?c=Home&a=hi). Všimnite si použitie pomocnej metódy `url()`, ktorá má parameter `'hello'`. Ak parameter
-neobsahuje bodku, použije sa aktuálny kontrolér. O tvorbe URL adries je možné sa viac dozvedieť v článku [Vytváranie URL adries](07-Vytváranie-URL-adries.md). 
+neobsahuje bodku, použije sa aktuálny kontrolér. O tvorbe URL adries je možné sa viac dozvedieť v článku [Vytváranie URL adries](07-Vytváranie-URL-adries). 
 
 Kompletný popis parametrov metódy `url()` je možné nájsť v __PHPdoc__ dokumentácii k triede `LinkGenerator`.     
