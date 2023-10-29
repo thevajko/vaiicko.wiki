@@ -1,4 +1,4 @@
-# Ako framework používať
+# Ako používať framework 
 
 Predpokladajme, že framework máte nainštalovaný a spustený. Overíte to tak, že po zadaní URL adresy [http://localhost/](http://localhost/) do prehliadača sa
 zobrazí úvodná stránka frameworku:
