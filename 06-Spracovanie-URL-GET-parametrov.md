@@ -36,4 +36,4 @@ inštancii triedy `Request`, ktorá je dostupná v kontroléri. Ukážeme si to 
 3. Na spustenie celej akcie stačí do prehliadača zadať URL adresu [http://localhost/?a=greeting&name=Peter](http://localhost/?a=greeting&name=Peter). Názov
    parametra sa musí zhodovať s tým, ktorý sa nachádza v URL adrese, v tomto prípade `name`. Ak je parametrov viac, oddeľujú sa znakom `&`.   
 
-> ** POZOR NA XSS ÚTOK!!!
+> POZOR NA XSS ÚTOK!!!

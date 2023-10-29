@@ -8,13 +8,13 @@ Alternatívne je možné vytvoriť vlastné behové prostredie s týmito SW komp
 
 - Webový server s nainštalovanou podporou PHP
 - PHP min. vo verzii 8.0 a vyššej
-- MySQL v8 (MariaDB v8) a vyššia
+- MySQL v6 (MariaDB v10) a vyššia
 
 ## Stiahnutie frameworku
 
 Framework sa nachádza v repozitári [https://github.com/thevajko/vaiicko](https://github.com/thevajko/vaiicko) na serveri [github.com](https://github.com).
-Odporúčame buď z projektu spraviť `fork` a ten si naklonovať (`git clone`), alebo si projekt stiahnuť ako `.zip` a ten rozbaliť do adresára, ktorý najskôr
-prepojíte so svojím git repozitárom. Ak máte nainštalovaný _Docker_, môžete byť umiestnenie adresára ľubovoľné. Ak používate vlastný web server, napr. XAMPP
+Odporúčame buď z projektu spraviť `fork` a ten si naklonovať (`git clone`), alebo si projekt stiahnuť ako `.zip` a rozbaliť ho do adresára, ktorý najskôr
+prepojíte so svojím git repozitárom. Ak máte nainštalovaný _Docker_, môže byť umiestnenie adresára ľubovoľné. Ak používate vlastný web server, napr. XAMPP
 a pod., rozbaľte súbory do __WWW ROOT__ adresára (alebo podadresára).
 
 ## Docker
@@ -25,12 +25,12 @@ _Docker desktop_ pre MS Windows je mimo rozsahu tohto manuálu.
 Konfigurácia pre _Docker_ sa nachádza v adresári `<root>/docker`. Obsahuje základnú konfiguráciu pre spustenie a ladenie aplikácií. Všetky potrebné služby sú
 definované v súbore `docker-compose.yml`.
 
-Niekoľko informacií ku konfigurácii:
+Niekoľko doplňujúcich informácií ku konfigurácii:
 
 - __www document root__ je nastavený na adresár projektu. Všetko, čo nahráte do adresára projektu, bude dostupné na
   adrese [http://localhost/](http://localhost/)
 - __web server__ je vytvorený z obrazu [ghcr.io/thevajko/vaii-web-server:main](https://github.com/thevajko/vaii-web-server)
-- __databáza__ je relačná MariaDB a prihlasovacie údaje k databáze sú uvedené v súbore `.env` v adresári `docker`. Na prvotné vytvorenie a naplnenie databázy je
+- __databáza__ je MariaDB server a prihlasovacie údaje k databáze sú uvedené v súbore `.env` v adresári `docker`. Na prvotné vytvorenie a naplnenie databázy je
   možné vytvoriť SQL skript. Skript musí byť umiestnený v adresári `docker/sql` a sa spustí pri prvom spustení kontajnera.
-- __adminer__ (webová aplikácia na správu DB) beží na porte __8080__ a je dostupná na adrese [http://localhost:8080/](http://localhost:8080/)
+- __adminer__ (webová aplikácia na správu DB) beží na porte __8080__ a je dostupná cez prehliadač na adrese [http://localhost:8080/](http://localhost:8080/)
 

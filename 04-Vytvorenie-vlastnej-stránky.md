@@ -2,10 +2,9 @@
 
 ## Vytvorenie stránky s použitím existujúceho kontroléra
 
-Ak chcete pridať vlastnú stránku do svojho projektu, môžete vytvoriť Novú akciu v rámci existujúceho kontroléra. Postup je nasledovný:
+Ak chcete pridať vlastnú stránku do svojho projektu, môžete vytvoriť novú akciu v rámci existujúceho kontroléra. Postup je nasledovný:
 
-1. Vytvorte novú metódu v triede kontroléra, napr. v súbore `App\Controllers\HomeController.php`, vytvorte metódu `myPage`. Nezabudnite, že každá metóda, ktorá
-   je akciou by mala vracať návratovú hodnotu, ktorá je typu `Response`.
+1. Vytvorte novú metódu v triede kontroléra, napr. v súbore `App\Controllers\HomeController.php` vytvorte metódu `myPage()`.
 
 ```php
 class HomeController extends AControllerBase
@@ -16,6 +15,8 @@ class HomeController extends AControllerBase
     }
 }
 ```
+
+> Nezabudnite, že každá metóda, ktorá je akciou, by mala vracať návratovú hodnotu typu `Response`!
 
 2. Na zobrazenie nejakého obsahu ako odpovede pre používateľa, vytvorte pohľad `myPage.view.php` v adresári `App\Views\Home\`. Pozor na správne uvedenie veľkých
    a malých písmen v názvoch súborov. Obsah súboru môže vyzerať takto:
@@ -30,14 +31,17 @@ class HomeController extends AControllerBase
 > sa súbor nenájde!
 
 3. Do okna prehliadača napíšte URL adresu [http://localhost/?c=Home&a=myPage](http://localhost/?c=Home&a=myPage) a uvidíte výsledok. Kedže `Home` kontrolér sa
-   nemusí uvádzať je možné URL adresu skrátiť na [http://localhost/?a=myPage](http://localhost/?&a=myPage). Vaša prvá stránka je hotová!
+   nemusí uvádzať (ak nie je definovaný parameter `c`, použije sa `Home`), je možné URL adresu skrátiť
+   na [http://localhost/?a=myPage](http://localhost/?&a=myPage). Vaša prvá stránka je hotová!
 
 ## Vytvorenie stránky s novým kontrolérom
 
 1. Ak chcete použiť vlastný nový kontrolér, musíte ho najskôr vytvoriť. Všetky kontroléry sa musia nachádzať v adresári  `App\Controllers\`. Nazvite ho
-   napr. `MyFirstController`. Nezabudnite, že všetky kontroléry musia byť potomkom triedy `AControllerbase`.
+   napr. `MyFirstController`. 
 
-2. V novom kontroléri vytvorte metódu `MyPage`. Celý kód kontroléra môže vyzerať:
+> Nezabudnite, že všetky kontroléry musia byť potomkom triedy `AControllerbase`!
+
+2. V novom kontroléri vytvorte metódu `MyPage`. Celý kód kontroléra môže vyzerať takto:
 
 ```php
 class MyFirstController extends AControllerBase
