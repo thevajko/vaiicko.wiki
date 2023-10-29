@@ -33,6 +33,6 @@ Ak by sme napr. potrebovali pridať k odkazu aj nejaké GET parametre, volanie m
 ```
 
 Ak potrebujeme vytvárať URL adresy v kontroléri, použijeme rovnakú metódu `url()` triedy `LinkGenerator`. Pre uľahčenie práce vývojára, priamo v
-kontroléri je dostupné pomocné metóda `url()`. Jej použitie si ukážeme v [článku o presmerovaní akcie](08-Presmerovanie-akcie).
+kontroléri je dostupné pomocné metóda `url()`. Jej použitie si ukážeme v článku [Presmerovanie akcie](08-Presmerovanie-akcie).
 
 Kompletný popis parametrov metódy `url()` je možné nájsť v __PHPdoc__ dokumentácii k triede `LinkGenerator`. 
