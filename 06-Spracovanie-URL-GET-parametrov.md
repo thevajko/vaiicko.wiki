@@ -9,7 +9,7 @@ inštancii triedy `Request`, ktorá je dostupná v kontroléri. Ukážeme si to 
     public function greeting(): Response
     {
         // získanie premennej z GET žiadosti
-        $name = $this->request()->getGet()['name'];
+        $name = $this->request()->getValue('name');
         
         return $this->html(
             [
