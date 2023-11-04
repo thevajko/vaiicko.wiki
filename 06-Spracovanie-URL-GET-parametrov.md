@@ -1,6 +1,7 @@
 # Spracovanie URL GET parametrov
 
-Používateľ môže spolu so žiadosťou poslať v URL adrese aj ďalšie dáta. Tieto dáta môžu obsahovať doplňujúcu informáciu k žiadosti. V frameworku sú dostupné v
+Používateľ môže spolu so žiadosťou poslať v URL adrese aj ďalšie dáta. Tieto dáta (nazývané aj __GET__ parametre) môžu obsahovať doplňujúcu informáciu k 
+žiadosti. V frameworku sú dostupné v
 inštancii triedy `Request`, ktorá je dostupná v kontroléri. Ukážeme si to nasledovnom príklade.
 
 1. Chceme vypísať pozdrav, ktorý používateľ zadá. Vytvoríme metódu `greeting()` v triede `HomeController`:
