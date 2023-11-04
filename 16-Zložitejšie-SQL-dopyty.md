@@ -6,7 +6,8 @@ ponúka metódu `getConnection()` z triedy `App\Core\Model`. So získaným spoje
 do databázového servera metódami triedy `PDO` z PHP:
 
 ```php
-$stmt = Model::getConnection()->prepare("SELECT MAX(id) AS MAX_POST_ID FROM posts");
+$con = Model::getConnection();
+$stmt = $con->prepare("SELECT MAX(id) AS MAX_POST_ID FROM posts");
 $stmt->execute();
 $result = $stmt->fetch(PDO::FETCH_ASSOC);
 // $result['MAX_POST_ID'] obsahuje výsledok 
