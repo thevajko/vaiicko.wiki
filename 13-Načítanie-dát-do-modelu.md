@@ -9,6 +9,10 @@ sa opakuje. Dobrý framework zvyčajne riešenie týchto opakujúcich programát
 Ak chcete v našom frameworku napr. prečítať dáta z DB, namapovať ich na dátové objekty, stačí vykonať jediný príkaz. Predpokladajme, že máte vytvorený model
 `Post` a v DB existuje tabuľka `posts` so stĺpcami `id` (primárny kľúč) a `text`.
 
+> Pozor! Dáta načítané z databázy framework vloží do atribútov inštancií príslušných modelov priamo. Nevolá ich `set` metódy! Toto platí pre metódu
+> `Model::getAll()`, aj pre metódu `Model::getOne()`. Ak potrebujete s atribútom vykonať nejakú `set` metódu, musíte sa o to postarať sami vo svojom zdrojovom
+> kóde.
+
 ```php
 Post::getAll();
 ```

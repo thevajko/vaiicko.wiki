@@ -14,15 +14,15 @@ mal predka `App\Core\Model`. Trieda modelu musí spĺňať tieto požiadavky:
 
 Ďalšie konvencie nie sú povinné, ale značne Vám zjednodušia prácu s modelom:
 
-* Atribút modelu predstavujúci primárny kľúč je vhodné pomenovať `id`, v DB tabuľke by mal byť primárny kľúč označený atribútom  `autoincrement`,
-* ak sa atribút primárneho kľúča volá inak, je potrebné v modeli prekryť metódu `getPkColumnName()`,
+* Atribút modelu predstavujúci primárny kľúč je vhodné pomenovať `id`, v DB tabuľke by mal byť primárny kľúč označený atribútom  `autoincrement`, ak sa atribút
+  primárneho kľúča volá inak, je potrebné v modeli prekryť metódu `getPkColumnName()`,
 * názov triedy by mal byť v angličtine a v jednotnom čísle,
 * názov tabuľky v DB by mal byť v angličtine a v množnom čísle malými písmenami, potom je framework schopný automaticky prepojiť model a DB tabuľku,
 * ak si pomenujete model alebo tabuľku svojím názvom, potom je nutné v modeli prekryť metódu vracajúcu meno tabuľky `getTableName()`.
 
-> Model nemusí nutne spolupracovať s databázou. Potom ani nemusí mať predka `App\Core\Model`.
+> Poznámka: Model nemusí nutne spolupracovať s databázou. Potom ani nemusí mať predka `App\Core\Model`.
 
-Model by mal obsahovať všetky atribúty a ich _get_ a _set_ metódy. Okrem toho môže obsahovať daľšie metódy, ktorých úlohou je pripraviť dáta pre 
+Model by mal obsahovať všetky atribúty a ich _get_ a _set_ metódy. Okrem toho môže obsahovať daľšie metódy, ktorých úlohou je pripraviť dáta pre
 aplikačnú logiku kontroléra. Nemal by však obsahovať žiadnu aplikačnú logiku! Jednoduchú triedu je možné nájsť v nasledovnom príklade:
 
 ```php
