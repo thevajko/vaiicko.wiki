@@ -6,5 +6,5 @@ konfigurácii zapnúť ladenie SQL dopytov. Stačí, ak v triede `Config\Configu
 framework pri každej akcii, kde sa nachádza nejaký SQL dopyt na konci pohľadu zobrazí všetky SQL dopyty (môže ich byť aj viac). Zároveň zastaví
 presmerovanie na inú akciu (ak bolo nejaké požadované), aby vypísané SQL dopyty zostali zobrazené:
 
-![Výstup ladenia SQL príkazov!](images/sql_debugging.png "Výstup ladenia SQL príkazov")
+![Výstup ladenia SQL príkazov](images/sql_debugging.png "Výstup ladenia SQL príkazov")
 

@@ -3,7 +3,7 @@
 Predpokladajme, že framework máte nainštalovaný a spustený. Overíte to tak, že po zadaní URL adresy [http://localhost/](http://localhost/) sa v prehliadači
 zobrazí úvodná stránka frameworku:
 
-![Úvodná stránka frameworku!](images/uvodna_strana_fw_vaiicko.png "Úvodná stránka frameworku")
+![Úvodná stránka frameworku](images/uvodna_strana_fw_vaiicko.png "Úvodná stránka frameworku")
 
 ## Ako framework pracuje?
 
