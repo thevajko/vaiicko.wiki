@@ -1,8 +1,7 @@
 # Spracovanie URL GET parametrov
 
-Používateľ môže spolu so žiadosťou poslať v URL adrese aj ďalšie dáta. Tieto dáta (nazývané aj __GET__ parametre) môžu obsahovať doplňujúcu informáciu k 
-žiadosti. V frameworku sú dostupné v
-inštancii triedy `Request`, ktorá je dostupná v kontroléri. Ukážeme si to nasledovnom príklade.
+Používateľ môže spolu so žiadosťou poslať v URL adrese aj ďalšie dáta. Tieto dáta (nazývané aj __GET__ parametre) môžu obsahovať doplňujúcu informáciu k
+žiadosti. V frameworku sú dostupné v inštancii triedy `Request`, ktorá je dostupná v kontroléri. Ukážeme si to nasledovnom príklade.
 
 1. Chceme vypísať pozdrav, ktorý používateľ zadá. Vytvoríme metódu `greeting()` v triede `HomeController`:
 
@@ -35,6 +34,7 @@ inštancii triedy `Request`, ktorá je dostupná v kontroléri. Ukážeme si to 
 ```
 
 3. Na spustenie celej akcie stačí do prehliadača zadať URL adresu [http://localhost/?a=greeting&name=Peter](http://localhost/?a=greeting&name=Peter). Názov
-   parametra sa musí zhodovať s tým, ktorý sa nachádza v URL adrese, v tomto prípade `name`. Ak je parametrov viac, oddeľujú sa znakom `&`.   
+   parametra sa musí zhodovať s tým, ktorý sa nachádza v URL adrese, v tomto prípade `name`. Ak je parametrov viac, oddeľujú sa znakom `&`.
 
-> POZOR NA XSS ÚTOK!!!
+> __Pozor!__ Nie je dobré v pohľade zobraziť priamo to, čo používateľ poslal v požiadavke. Je vhodné pre zobrazením poslaných dát ich upraviť, aby ste sa vyhli
+> možnému XSS útoku. V niektorých prípadoch na to stačí použiť PHP funkciu [strip_tags()](https://www.php.net/manual/en/function.strip-tags.php).  

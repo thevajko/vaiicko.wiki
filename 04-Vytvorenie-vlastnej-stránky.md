@@ -16,7 +16,7 @@ class HomeController extends AControllerBase
 }
 ```
 
-> Nezabudnite, že každá metóda, ktorá je akciou, by mala vracať návratovú hodnotu typu `Response`!
+> __Pozor!__ Nezabudnite, že každá metóda, ktorá je akciou, musí vracať návratovú hodnotu typu `Response`!
 
 2. Na zobrazenie nejakého obsahu ako odpovede pre používateľa, vytvorte pohľad `myPage.view.php` v adresári `App\Views\Home\`. Pozor na správne uvedenie veľkých
    a malých písmen v názvoch súborov. Obsah súboru môže vyzerať takto:
@@ -27,7 +27,7 @@ class HomeController extends AControllerBase
 </h1>
 ```
 
-> Pozor! V OS Windows Vám pomenovanie súborov bude fungovať bez ohľadu na správne uvedenie veľkých a malých písmen, ale v OS Linux pri nepresne uvedenom názve
+> __Pozor!__ V OS Windows Vám pomenovanie súborov bude fungovať bez ohľadu na správne uvedenie veľkých a malých písmen, ale v OS Linux pri nepresne uvedenom názve
 > sa súbor nenájde!
 
 3. Do okna prehliadača napíšte URL adresu [http://localhost/?c=Home&a=myPage](http://localhost/?c=Home&a=myPage) a uvidíte výsledok. Kedže `Home` kontrolér sa
@@ -37,11 +37,9 @@ class HomeController extends AControllerBase
 ## Vytvorenie stránky s novým kontrolérom
 
 1. Ak chcete použiť vlastný nový kontrolér, musíte ho najskôr vytvoriť. Všetky kontroléry sa musia nachádzať v adresári  `App\Controllers\`. Nazvite ho
-   napr. `MyFirstController`. 
+   napr. `MyFirstController`. Nezabudnite, že všetky kontroléry musia byť potomkom triedy `AControllerbase`.
 
-> Nezabudnite, že všetky kontroléry musia byť potomkom triedy `AControllerbase`!
-
-2. V novom kontroléri vytvorte metódu `MyPage`. Celý kód kontroléra môže vyzerať takto:
+2. V novom kontroléri vytvorte metódu `myPage()`. Celý kód triedy kontroléra môže vyzerať takto:
 
 ```php
 class MyFirstController extends AControllerBase

@@ -1,10 +1,10 @@
 # Vytváranie URL adries
 
-V aplikácii často potrebujeme vytvárať odkazy, ktoré napr. vytvárajú navigáciu v rámci aplikácie, alebo presmerujú používateľa na inú adresu. Adresu môžeme
-vytvoriť tak, ako sme si ukazovali v predchádzajúcich príkladoch, poskladaním mena kontroléra a akcie, prípadne pripojením ďalších URL parametrov, ktoré sa majú
-pripojiť k žiadosti používateľa. Existuje však jednoduchší a pohodlnejší spôsob vytvárania URl adries.
+V aplikácii často potrebujete vytvárať odkazy, ktoré napr. vytvárajú navigáciu v rámci aplikácie, alebo presmerujú používateľa na inú adresu. Adresu môžete
+vytvoriť tak ako v predchádzajúcich príkladoch, poskladaním mena kontroléra a akcie, prípadne pripojením ďalších URL parametrov, ktoré sa majú pripojiť k
+žiadosti používateľa. Existuje však jednoduchší a pohodlnejší spôsob vytvárania URL adries.
 
-Chceli by sme napr. vytvoriť odkaz, ktorý používateľa po kliknutí vráti úvodnú stránku frameworku.
+Chceli by ste napr. vytvoriť odkaz, ktorý používateľa po kliknutí vráti úvodnú stránku frameworku.
 
 Pohľad môže obsahovať nasledovný HTML kód:
 
@@ -19,20 +19,20 @@ Pohľad môže obsahovať nasledovný HTML kód:
 <a href="<?= $link->url("home.index") ?>">Návrat na hlavnú stránku</a>
 ```
 
-> Dokumentačný komentár `/** @var \App\Core\LinkGenerator $link */` slúži na to, aby vývojové prostredie nepovažovalo premennú `$link` za neznámu premennú a
-> bolo schopné dopĺňať názvy jej metód a ich parametrov.
+> __Poznámka:__ Dokumentačný komentár `/** @var \App\Core\LinkGenerator $link */` slúži na to, aby vývojové prostredie nepovažovalo premennú `$link` za neznámu
+> premennú a bolo schopné dopĺňať názvy jej metód a ich parametrov.
 
-Premenná `$link` je automaticky dostupná v každom pohľade. Obsahuje metódu `url()`, ktorá za nás zostaví príslušnú URL adresu. Parameter `$destination` tejto
-metódy má jednoduchú syntax. Napr. ak sa chceme dostať na URL adresu [http://localhost/?c=home&a=index](http://localhost/?c=home&a=index), stačí v parametri
-vytvoriť reťazec `"home.index"`, kde časť pred bodkou zodpovedá názvu kontroléra a časť za bodkou zodpovedá názvu akcie.
+Premenná `$link` je automaticky dostupná v každom pohľade. Objekt, ktorý predstavuje obsahuje metódu `url()`, ktorá za vás zostaví príslušnú URL adresu.
+Parameter `$destination` tejto metódy má jednoduchú syntax. Napr. ak sa chcete dostať na URL adresu [http://localhost/?c=home&a=index](http://localhost/?
+c=home&a=index), stačí ako parameter poslať reťazec `"home.index"`, kde časť pred bodkou zodpovedá názvu kontroléra a časť za bodkou zodpovedá názvu akcie.
 
-Ak by sme napr. potrebovali pridať k odkazu aj nejaké GET parametre, volanie metódy by vyzeralo:
+Ak by ste napr. potrebovali pridať k odkazu aj nejaké GET parametre, volanie metódy by vyzeralo:
 
 ```php
 <a href="<?= $link->url("home.greeting", ["name" => "Patrik"]) ?>">Pozdrav Patrika</a>
 ```
 
-Ak potrebujeme vytvárať URL adresy v kontroléri, použijeme rovnakú metódu `url()` triedy `LinkGenerator`. Pre uľahčenie práce vývojára, priamo v
-kontroléri je dostupné pomocné metóda `url()`. Jej použitie si ukážeme v článku [Presmerovanie akcie](08-Presmerovanie-akcie).
+Ak potrebujete vytvárať URL adresy v kontroléri, použijete rovnakú metódu `url()` triedy `LinkGenerator`. Pre uľahčenie práce vývojára, priamo v kontroléri
+je dostupná pomocná metóda `url()`. Jej použitie si ukážeme v článku [Presmerovanie akcie](08-Presmerovanie-akcie).
 
-Kompletný popis parametrov metódy `url()` je možné nájsť v __PHPdoc__ dokumentácii k triede `LinkGenerator`. 
+Kompletný popis parametrov metódy `url()` je možné nájsť v __PHPDoc__ dokumentácii triedy `LinkGenerator`. 

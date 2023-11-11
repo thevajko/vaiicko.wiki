@@ -18,18 +18,18 @@ $post->save();
 
 ## Ukladanie zmien v modeli
 
-Ak potrebujeme zmeniť hodnoty modelu v DB tabuľke, musíme použiť mierne odlišný postup. Model, ktorý chceme zmeniť, najskôr načítame z DB, aby sme získali jeho
-inštanciu. Potom zmeníme atribúty, ktoré potrebujeme a celý model uložíme rovnakou metódou `save()` ako pri vkladaní nového modelu. Teraz však metóda
-použije SQL príkaz `UPDATE`. Tu je ukážka kódu:
+Ak potrebujete zmeniť hodnoty modelu v DB tabuľke, musíte použiť mierne odlišný postup. Model, ktorý chcete zmeniť, najskôr načítate z DB, aby ste naplnili jeho
+atribúty hodnotami z DB. Potom zmeníte atribúty, ktoré potrebujete a celý model uložíte rovnakou metódou `save()` ako pri vkladaní nového modelu. Teraz však 
+metóda použije SQL príkaz `UPDATE`. Tu je ukážka kódu:
 
 ```php
-$id = (int)$this->request()->getValue('id'); // pre istotu pretypujeme vstup od používateľa na int
+$id = (int)$this->request()->getValue('id'); // pre istotu pretypujte vstup od používateľa na int
 $post = Post::getOne($id);
 $post->setText($this->request()->getValue('text'));
 $post->save();
 ```
 
-> Poznámka: Ako framework vie, či má ukladať nový záznam, alebo zmeniť existujúci, keď volá rovnakú metódu `save()`? Na tento účel používa privátny atribút 
+> __Poznámka:__ Ako framework vie, či má ukladať nový záznam, alebo zmeniť existujúci, keď volá rovnakú metódu `save()`? Na tento účel používa privátny atribút 
 > `$_dbId` v triede `App\Core\Model`.
 
 ### Kontrola, či záznam v DB existuje
