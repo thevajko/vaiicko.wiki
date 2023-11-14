@@ -18,7 +18,7 @@ autorizácie nájdete na nasledujúcom príklade:
             case 'delete' :
                 $id = (int)$this->request()->getValue("id");
                 $post = Post::getOne($id);
-                return $this->app->getAuth()->isLogged() && ($post->getAuthor() == $this->app->getAuth()->getLoggedUserName());
+                return $this->app->getAuth()->isLogged() && ($post?->getAuthor() == $this->app->getAuth()->getLoggedUserName());
             default:
                 return false;
         }
