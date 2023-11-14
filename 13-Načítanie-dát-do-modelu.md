@@ -14,11 +14,10 @@ Post::getAll();
 ```
 
 > __Pozor!__ Dáta načítané z databázy framework vloží do atribútov inštancií príslušných modelov priamo. Nevolajú ich _set_ metódy! Toto platí pre metódu
-> `Model::getAll()`, aj pre metódu `Model::getOne()`. Ak potrebujete pre atribút zavolať jeho `set` metódu, musíte sa o to postarať sami vo svojom zdrojovom
-> kóde.
+> `Model::getAll()`, aj pre metódu `Model::getOne()`.
 
 Ako ste si mohli všimnúť, nie je nutné explicitne sa pripájať k DB serveru, ani zostavovať SQL príkaz. O to všetko sa postará framework, navyše výsledok
-sa priamo vloží do poľa inštancií tried typu `Post`, ktoré vytvorí. Ak v DB tabuľke nie sú žiadne dáta, volanie metódy vráti `null`.
+sa priamo vloží do poľa inštancií tried typu `Post`, ktoré vytvorí. Ak v DB tabuľke nie sú žiadne dáta, volanie metódy vráti prázdne pole.
 
 Vývojár sa potom môže sústrediť na vytváranie aplikačnej logiky, ktorá sa má s načítanými dátami vykonať, napr. v tomto najjednoduchšom prípade dáta poslať
 do pohľadu.
@@ -35,16 +34,14 @@ metódy [`PDO::prepare()`](https://www.php.net/manual/en/pdo.prepare.php).
 $posts = Post::getAll('`text` LIKE '?%', ['A']);
 ```
 
-Toto volanie vráti pole inštancií modelu zodpovedajúcej danej podmienke. Ak žiadne dáta v DB nevyhovujú podmienke, volanie vráti hodnotu `null`. Ak je
-výsledkom jeden záznam z DB, volanie aj tak vráti pole, v tomto prípade pole s jedným prvkom.
+Toto volanie vráti pole inštancií modelu zodpovedajúcej danej podmienke. Ak žiadne dáta v DB nevyhovujú podmienke, volanie vráti prázdne pole.
 
 > __Poznámka:__ Je dobrou praxou názvy tabuliek a stĺpcov uzatvárať do spätných apostrofov \`, vyhnete sa tým kolízii s vyhradenými kľúčovými slovami v SQL
 > jazyku.
 
 ## Zoradenie dát
 
-Dáta je možné z DB vrátiť usporiadané tak, ako potrebujete. Je zbytočné dáta triediť pomocou jazyka PHP, pretože databázy majú oveľa efektívnejšie metódy na
-zoraďovanie dát, dokonca aj podľa viacerých kritérií súčasne. Špecifikácia zoraďovania sa stanoví nasledovne:
+Dáta je možné z DB vrátiť usporiadané tak, ako potrebujete. Je zbytočné dáta triediť pomocou jazyka PHP, pretože databázy majú oveľa efektívnejšie metódy (indexy) na zoraďovanie dát, dokonca aj podľa viacerých kritérií súčasne. Špecifikácia zoraďovania sa stanoví nasledovne:
 
 ```php
 $posts = Post::getAll(orderBy: '`text` desc');
@@ -53,6 +50,8 @@ $posts = Post::getAll(orderBy: '`text` desc');
 Volanie tejto metódy vráti pole modelov usporiadané podľa textu zostupne. Smer zoradenia je súčasťou parametra (`asc` alebo `desc`).
 
 > __Poznámka:__ V rámci jedného volania metódy `getAll()` môžete súčasne uviesť aj podmienku, aj spôsob zoradenia dát.
+
+> __Poznámka:__ Hodnota parametru orderBy sa vkladá priamo do sql dotazu, je potrebné zabezpečiť správne escapovanie hodnôt.
 
 ## Načítanie jedného záznamu
 
