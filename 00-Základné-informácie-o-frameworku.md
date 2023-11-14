@@ -1,7 +1,6 @@
 # Základné informácie o frameworku
 
-Tento framework vznikol na podporu výučby predmetu _vývoj aplikácií pre intranet a internet (VAII)_ na [Fakulte riadenia a informatiky](https://www.fri.
-uniza.sk/) [Žilinskej univerzity v Žiline](https://www.uniza.sk/). Je založený na architektúre MVC (_Model View Controller_) a jeho cieľom je ľahšie
+Tento framework vznikol na podporu výučby predmetu _vývoj aplikácií pre intranet a internet (VAII)_ na [Fakulte riadenia a informatiky](https://www.fri.uniza.sk/) [Žilinskej univerzity v Žiline](https://www.uniza.sk/). Je založený na architektúre MVC (_Model View Controller_) a jeho cieľom je ľahšie
 pochopenie, ako MVC architektúra funguje. Bol navrhnutý ako pomocný nástroj pri vyučovaní a pri tvorbe semestrálnych prác.
 
 Framework je vytvorený v jazyku `PHP` pomocou paradigmy objektovo orientovaného programovania. V niektorých častiach sa inšpiroval fungovaním frameworku
