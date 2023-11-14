@@ -21,8 +21,7 @@ aplikácia dobre otestovaná, jej používateľ by na takúto chybu ani nemal na
 ### Chyby pri behu aplikácie
 
 Ak nastane nejaká behová chyba, aplikácia opäť preruší svoje spracovanie a činnosť ukončí. Chyba môže byť spôsobená napr. tým, že sa nepodarí pripojiť k DB
-server, pretože nie je spustený, alebo prístup k súboru bol zamietnutý, pretože webový server nemá právo na prístup k súboru a pod. V takýchto prípadoch by
-mala aplikácia vypísať chybu a notifikovať vývojára, že v aplikácii nastala chyba. Medzi tento typ chýb je možné započítať aj chyby, ktoré spôsobí
+serveru, pretože nie je spustený, alebo prístup k súboru bol zamietnutý, pretože webový server nemá právo na prístup k súboru a pod. V takýchto prípadoch by mala aplikácia vypísať chybu a notifikovať vývojára, že v aplikácii nastala chyba. Medzi tento typ chýb je možné započítať aj chyby, ktoré spôsobí
 používateľ tým, že sa pokúsi poslať neplatnú požiadavku, napr. zmení parameter id, ktorý slúži ako identifikácia modelu a záznam sa v databáze nenájde.
 
 ### Logické chyby
@@ -78,7 +77,6 @@ Samozrejme, zobrazenie detailov o chybe môžete potlačiť, ako bolo uvedené v
 
 ### Úprava spôsobu zobrazovania chýb.
 
-Ak vám nevyhovuje, akým spôsobom sa chyby zobrazujú, môžete si vytvoriť vlastný pohľad pre zobrazenie chýb. Stačí prepísať pohľad `App\Views\_Error\error.
-view.php` podľa vašich predstáv.  
+Ak vám nevyhovuje, akým spôsobom sa chyby zobrazujú, môžete si vytvoriť vlastný pohľad pre zobrazenie chýb. Stačí prepísať pohľad `App\Views\_Error\error.view.php` podľa vašich predstáv.
 
 
