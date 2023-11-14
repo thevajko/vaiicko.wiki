@@ -12,8 +12,8 @@ sa nasledovná URL adresa:  `http://localhost/?c=Home&a=index`. Môžete to vysk
 
 Proces spracovania požiadavky až po vrátenie odpovede je nasledovný:
 
-1. Keď framework dostane žiadosť od používateľa, najskôr v adresári `App/Controllers` nájde súbor, ktorý zodpovedá názvu uvedenému v parametri `c` (c ako
-   _controller_), pričom odstráni koncovku `Controller.php`, v tomto prípade výsledkom bude `Home`. Požadovanú triedu vytvorí.
+1. Keď framework dostane žiadosť od používateľa, najskôr na základe žiadosti odvodí názov triedy controllera na základe parametra `c` (c ako
+   _controller_) a to tak, že za názov špecifikovaný v parametri `c` pridá `Controller`. V našom prípade získame triedu `HomeController`. Plne kvalifikovaný názov triedy je na základe konvencií použitých v frameworku `App\Controllers\HomeController`, tým pádom bude táto trieda umiestnená v súbore `App/Controllers/HomeController.php`
 2. V tejto triede hľadá metódu podľa obsahu parametra `a` (a ako _action_), našom prípade `index`. Metóda danej triedy kontroléra zodpovedá akcii.
 3. Metóda vo svojom tele vykoná definovanú aplikačnú logiku a vyberie pohľad, ktorý sa má poslať ako odpoveď na žiadosť používateľa. Ak neuvediete, aký pohľad
    sa má použiť, štandardne sa použije pohľad, ktorý sa nachádza v adresári `App/Views/` v podadresári, ktorý sa volá rovnako ako názov kontroléra. Súbor sa
