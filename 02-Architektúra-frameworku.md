@@ -14,8 +14,6 @@ MVC framework, ako už z jeho názvu vyplýva, sa skladá z troch komponentov:
   tvorený `HTML` kódom v kombinácii s `PHP`. Framework nepoužíva žiadny šablónovací systém, ale na tvorbu šablón je použitý jazyk `PHP`. Ani v tejto
   časti by sa nemala vyskytovať žiadna aplikačná logika, jediná akceptovateľná výnimka je logika pre formátovanie HTML odpovede.
 * __Controller__ - Obsahuje triedy, ktoré majú na starosti aplikačnú logiku a reagujú na používateľské vstupy. V prípade webových aplikácií ide o
-  reakciu na `HTTP` žiadosť. Po spracovaní žiadosti a vykonaní príslušnej časti aplikačnej logiky, vytvorí dáta (ak je to potrebné) pre pohľad, tento pohľad
-  vytvorí a pošle používateľovi ako odpoveď na jeho žiadosť. Vrstva takisto komunikuje s modelom, od ktorého získava dáta a žiada ho o ich uloženie. Kontrolér
-  zvyčajne obsahuje aplikačnú logiku spoločnú práve pre jednu entitu.
+  reakciu na `HTTP` žiadosť. Po spracovaní žiadosti a vykonaní príslušnej aplikačnej logiky, pripraví (ak je to potrebné) dáta pre pohľad, vytvorí pohľad a pošle používateľovi ako odpoveď na jeho žiadosť. Vrstva takisto komunikuje s modelom, od ktorého získava dáta a žiada ho o ich uloženie. Kontrolér zvyčajne obsahuje aplikačnú logiku spoločnú práve pre jednu entitu.
 
 Proces spracovania požiadavky od používateľa sa riadi procesmi definovanými v architektúre MVC a postupne sa s nimi zoznámite.  
