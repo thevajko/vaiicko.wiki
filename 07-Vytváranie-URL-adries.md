@@ -22,9 +22,8 @@ Pohľad môže obsahovať nasledovný HTML kód:
 > __Poznámka:__ Dokumentačný komentár `/** @var \App\Core\LinkGenerator $link */` slúži na to, aby vývojové prostredie nepovažovalo premennú `$link` za neznámu
 > premennú a bolo schopné dopĺňať názvy jej metód a ich parametrov.
 
-Premenná `$link` je automaticky dostupná v každom pohľade. Objekt, ktorý predstavuje obsahuje metódu `url()`, ktorá za vás zostaví príslušnú URL adresu.
-Parameter `$destination` tejto metódy má jednoduchú syntax. Napr. ak sa chcete dostať na URL adresu [http://localhost/?c=home&a=index](http://localhost/?
-c=home&a=index), stačí ako parameter poslať reťazec `"home.index"`, kde časť pred bodkou zodpovedá názvu kontroléra a časť za bodkou zodpovedá názvu akcie.
+Premenná `$link` je automaticky dostupná v každom pohľade. Objekt `LinkGenerator` obsahuje metódu `url()`, ktorá za vás zostaví príslušnú URL adresu.
+Parameter `$destination` tejto metódy má jednoduchú syntax. Napr. ak sa chcete dostať na URL adresu `http://localhost/?c=home&a=index`, stačí ako parameter poslať reťazec `"home.index"`, kde časť pred bodkou zodpovedá názvu kontroléra a časť za bodkou zodpovedá názvu akcie.
 
 Ak by ste napr. potrebovali pridať k odkazu aj nejaké GET parametre, volanie metódy by vyzeralo:
 
