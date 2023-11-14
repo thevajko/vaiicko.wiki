@@ -17,12 +17,14 @@ poslať príslušnému pohľadu. Celý tento proces si ukážeme na príklade:
     }
 ```
 
-2. V súbore pohľadu `hello.view.php` je dostupná premenná `$data` a potom ju viete bežným spôsobom v pohľade použiť:
+V tomto príklade posielame do view asociatívne pole s kľúčom `name` a hodnotou `Patrik`.
+
+2. V súbore pohľadu `hello.view.php` sú dáta pripravené kontrolérom dostupné v premennej `$data`, ktorú viete bežným spôsobom v pohľade použiť:
 
 ```php
 <?php
 
-/** @var Array $data */
+/** @var array $data */
 ?>
 
 <div>
@@ -30,7 +32,7 @@ poslať príslušnému pohľadu. Celý tento proces si ukážeme na príklade:
 </div>
 ```
 
-> __Poznámka:__ Všimnite si dokumentačný komentár `/** @var Array $data */`, ktorý nie je nevyhnutne nutné v súbore používať, na druhej strane jej použitím sa
+> __Poznámka:__ Všimnite si dokumentačný komentár `/** @var array $data */`, ktorý nie je nevyhnutne nutné v súbore používať, na druhej strane jej použitím sa
 > vyhneme podčiarknutiu premennej `$data` v niektorých vývojových prostrediach, keďže premenná je v danom súbore neznáma.
 
 3. Nakoniec stačí spustiť akciu zadaním URL adresy: [http://localhost/?a=hello](http://localhost/?a=hello).
