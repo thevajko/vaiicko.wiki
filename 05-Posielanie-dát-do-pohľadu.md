@@ -17,7 +17,7 @@ poslať príslušnému pohľadu. Celý tento proces si ukážeme na príklade:
     }
 ```
 
-V tomto príklade posielame do view asociatívne pole s kľúčom `name` a hodnotou `Patrik`.
+V tomto príklade posielame do pohľadu asociatívne pole s kľúčom `name` a hodnotou `Patrik`.
 
 2. V súbore pohľadu `hello.view.php` sú dáta pripravené kontrolérom dostupné v premennej `$data`, ktorú viete bežným spôsobom v pohľade použiť:
 
