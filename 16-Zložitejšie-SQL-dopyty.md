@@ -13,5 +13,4 @@ $result = $stmt->fetch(PDO::FETCH_ASSOC);
 // $result['MAX_POST_ID'] obsahuje výsledok 
 ```
 
-> __Poznámka:__ Za správne zostavenie SQL príkazu je zodpovedný vývojár. Takisto interpretáciu výsledku, ktorý vráti databázový server je na vývojárovi. V 
-> tomto prípade, aj keď výsledkom SQL dopytu by bolo pole inštancií modelov, za správne vytvorenie tried modelov a ich naplnenie dátami je zodpovedný vývojár.  
+> __Poznámka:__ Za správne zostavenie SQL príkazu je zodpovedný vývojár. Takisto interpretácia výsledku, ktorý vráti databázový server je na vývojárovi.
