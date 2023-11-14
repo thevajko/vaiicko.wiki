@@ -7,12 +7,9 @@ Ak chcete pridať vlastnú stránku do svojho projektu, môžete vytvoriť novú
 1. Vytvorte novú metódu v triede kontroléra, napr. v súbore `App\Controllers\HomeController.php` vytvorte metódu `myPage()`.
 
 ```php
-class HomeController extends AControllerBase
+public function myPage(): Response
 {
-    public function myPage(): Response
-    {
-        return $this->html();
-    }
+    return $this->html();
 }
 ```
 
@@ -44,6 +41,11 @@ class HomeController extends AControllerBase
 ```php
 class MyFirstController extends AControllerBase
 {
+    public function index(): Response
+    {
+        // TODO: Implement index() method.
+    }
+
     public function myPage(): Response
     {
         return $this->html();
