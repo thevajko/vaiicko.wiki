@@ -1,7 +1,7 @@
 # Tvorba vlastného modelu
 
 Ak chcete, aby vaša aplikácia spolupracovala s databázou, je potrebné si vytvoriť __model__. Model predstavuje entitu, ktorá má zvyčajne
-reprezentáciu v databáze vo forme __tabuľky__. Jedna aplikácia zvyčajne obsahuje viacero modelov a aj databáze sa bude nachádzať viacero DB tabuliek.
+reprezentáciu v databáze vo forme __tabuľky__. Jedna aplikácia zvyčajne obsahuje viacero modelov a aj v databáze sa bude nachádzať viacero DB tabuliek.
 
 ## Ako si vytvoriť vlastný model
 
