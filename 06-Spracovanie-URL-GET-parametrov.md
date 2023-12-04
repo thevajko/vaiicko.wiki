@@ -8,7 +8,7 @@ Používateľ môže spolu so žiadosťou poslať v URL adrese aj ďalšie dáta
 ```php
     public function greeting(): Response
     {
-        // získanie premennej z GET žiadosti
+        // získanie premennej z GET časti žiadosti
         $name = $this->request()->getValue('name');
         
         return $this->html(
@@ -37,4 +37,4 @@ Používateľ môže spolu so žiadosťou poslať v URL adrese aj ďalšie dáta
    parametra sa musí zhodovať s tým, ktorý sa nachádza v URL adrese, v tomto prípade `name`. Ak je parametrov viac, oddeľujú sa znakom `&`.
 
 > __Pozor!__ Nie je dobré v pohľade zobraziť priamo to, čo používateľ poslal v požiadavke. Je vhodné pre zobrazením poslaných dát ich upraviť, aby ste sa vyhli
-> možnému XSS útoku. V niektorých prípadoch na to stačí použiť PHP funkciu [strip_tags()](https://www.php.net/manual/en/function.strip-tags.php).  
+> možnému XSS útoku. Vo väčšine prípadov na to stačí použiť PHP funkciu [htmlspecialchars()](https://www.php.net/manual/en/function.htmlspecialchars.php) alebo [strip_tags()](https://www.php.net/manual/en/function.strip-tags.php).  
