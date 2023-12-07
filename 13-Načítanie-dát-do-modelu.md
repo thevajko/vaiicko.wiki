@@ -31,7 +31,7 @@ obsahovať viacero častí, napr. pospájaných logickými operátormi a takisto
 metódy [`PDO::prepare()`](https://www.php.net/manual/en/pdo.prepare.php).
 
 ```php
-$posts = Post::getAll('`text` LIKE '?%', ['A']);
+$posts = Post::getAll('`text` LIKE ?', ['A%']);
 ```
 
 Toto volanie vráti pole inštancií modelu zodpovedajúcej danej podmienke. Ak žiadne dáta v DB nevyhovujú podmienke, volanie vráti prázdne pole.
