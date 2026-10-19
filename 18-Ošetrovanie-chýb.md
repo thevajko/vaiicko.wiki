@@ -33,13 +33,17 @@ sa musí postarať vývojár opravou zdrojového kódu a jeho opätovným dôkla
 ### Varovania a upozornenia
 
 Niektoré operácie nie sú priamo chybou, ale môžu vyvolať nejaké oznámenia jazyka PHP (napr. sa pokúšate pristúpiť na prvok poľa, ktorý nie je definovaný,
-pristupujete k premennej, ktorá nebola inicializovaná a pod.). Takáto situácia nie je chybou, pre ktorú by sa aplikácia zastavila. Preto aplikácia
-vypíše nejaký oznam (varovanie, alebo upozornenie) a pokračuje v činnosti ďalej. Tieto situácie framework nerieši a ich ošetrenie necháva na vývojárovi.
+pristupujete k premennej, ktorá nebola inicializovaná a pod.). Samotné PHP pri takejto situácii aplikáciu nezastaví, len vypíše nejaký oznam (varovanie,
+alebo upozornenie) a pokračuje v činnosti ďalej. Framework však všetky varovania a upozornenia premení na výnimku, takže sa s nimi zaobchádza rovnako ako
+s chybami (pozri nižšie). Vývojár ich tak nemôže prehliadnuť a musí ich odstrániť.
 
 ## Ošetrovanie chýb vo frameworku
 
 Framework chyby ošetruje podobne ako PHP. Výnimku, ktorú PHP vyhodí, framework zachytí, pridá detailné informácie a všetko vypíše. Použije na to pohľad
-`error.view.php` z adresára `App\Views\_Error`. Týka sa to všetkých chýb, ktoré v aplikácii nastanú.
+`error.view.php` z adresára `App/Views/_Error`. Týka sa to všetkých chýb, ktoré v aplikácii nastanú, vrátane varovaní a upozornení PHP.
+
+> __Poznámka:__ Ak klient v žiadosti uvedie hlavičku `Accept: application/json` (napr. pri volaní z JavaScriptu), framework chybu nevráti ako HTML stránku,
+> ale ako JSON objekt s atribútmi `code`, `status` a (ak sú detaily povolené) `stack`.
 
 ### Vývojové a behové chyby
 
@@ -50,7 +54,7 @@ informáciami o tom, kde chyba vznikla:
 ![500 - Internal server error](images/chyba_500.png)
 
 > __Poznámka:__ Pokiaľ nechcete, aby framework zobrazil detaily výnimky (napr. v ktorom súbore a na ktorom riadku nastala), je možné v konfigurácii
-> aplikácie (trieda `App\Config\Configuration`) nastaviť konštantu `SHOW_EXCEPTION_DETAILS`. Ak ju nastavíte na `false`, zobrazí sa len chyba, ale jej
+> aplikácie (trieda `App\Configuration`) nastaviť konštantu `SHOW_EXCEPTION_DETAILS`. Ak ju nastavíte na `false`, zobrazí sa len chyba, ale jej
 > detaily nebudú zobrazené.
 
 ### Používateľské chyby
@@ -59,10 +63,16 @@ Na chyby, ktoré vzniknú zásahom používateľa (napr. v URL adrese prepíše 
 situáciu neošetrenú, ale vyhodiť vlastnú výnimku. Vo frameworku je to jednoduché (napr. príspevok s týmto `id` neexistuje):
 
 ```php
+use Framework\Http\HttpException;
+
+// ...
+
 if (is_null($post)) {
-    throw new HTTPException(404); // Not found
+    throw new HttpException(404); // Not found
 }
 ```
+
+Ako druhý parameter konštruktora môžete uviesť vlastný text chyby, napr. `throw new HttpException(404, 'Príspevok neexistuje');`.
 
 Používateľ uvidí túto chybu:
 
@@ -71,12 +81,13 @@ Používateľ uvidí túto chybu:
 Samozrejme, zobrazenie detailov o chybe môžete potlačiť, ako bolo uvedené v poznámke vyššie.
 
 > __Poznámka:__ Chybu je vhodné spojiť s HTTP stavovým kódom odpovede, ako z príkladu vidno, server vráti chybu _404 - Not found_, keďže záznam sa nenašiel.
-> Obdobne, ak sa používateľ pokúša dostať na akciu, ktorú nemá povolenú, mal byť dostať stavový kód odpovede _403 - Forbidden_ a pod. [Zoznam HTTP
+> Obdobne, ak sa používateľ pokúša dostať na akciu, ktorú nemá povolenú, mal by dostať stavový kód odpovede _403 - Forbidden_ a pod. [Zoznam HTTP
 > stavových kódov](https://developer.mozilla.org/en-US/docs/Web/HTTP/Status) je dostupný na internete. Keďže ide zväčša o chybnú žiadosť od používateľa,
 > odporúčame sa zamerať na chyby 4XX.
 
-### Úprava spôsobu zobrazovania chýb.
+### Úprava spôsobu zobrazovania chýb
 
-Ak vám nevyhovuje, akým spôsobom sa chyby zobrazujú, môžete si vytvoriť vlastný pohľad pre zobrazenie chýb. Stačí prepísať pohľad `App\Views\_Error\error.view.php` podľa vašich predstáv.
+Ak vám nevyhovuje, akým spôsobom sa chyby zobrazujú, môžete si vytvoriť vlastný pohľad pre zobrazenie chýb. Stačí prepísať pohľad `App/Views/_Error/error.view.php` podľa vašich predstáv.
 
-
+Ak potrebujete zmeniť aj samotný spôsob spracovania chýb (napr. chyby zapisovať do logu), vytvorte vlastnú triedu, ktorá implementuje rozhranie
+`Framework\Core\IHandleError` (vzorom môže byť trieda `Framework\Core\ErrorHandler`), a nastavte ju v konfigurácii v konštante `ERROR_HANDLER_CLASS`.

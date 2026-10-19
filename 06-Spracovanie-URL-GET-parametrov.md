@@ -1,15 +1,15 @@
 # Spracovanie URL GET parametrov
 
 Používateľ môže spolu so žiadosťou poslať v URL adrese aj ďalšie dáta. Tieto dáta (nazývané aj __GET__ parametre) môžu obsahovať doplňujúcu informáciu k
-žiadosti. V frameworku sú dostupné v inštancii triedy `Request`, ktorá je dostupná v kontroléri. Ukážeme si to nasledovnom príklade.
+žiadosti. V frameworku sú dostupné v inštancii triedy `Request`, ktorú dostane každá akcia kontroléra ako parameter. Ukážeme si to nasledovnom príklade.
 
 1. Chceme vypísať pozdrav, ktorý používateľ zadá. Vytvoríme metódu `greeting()` v triede `HomeController`:
 
 ```php
-    public function greeting(): Response
+    public function greeting(Request $request): Response
     {
         // získanie premennej z GET časti žiadosti
-        $name = $this->request()->getValue('name');
+        $name = $request->value('name');
         
         return $this->html(
             [
@@ -19,16 +19,20 @@ Používateľ môže spolu so žiadosťou poslať v URL adrese aj ďalšie dáta
     }
 ```
 
+> __Poznámka:__ Metóda `value()` vráti hodnotu parametra bez ohľadu na to, či bol poslaný metódou _GET_ alebo _POST_ (ak existujú oba, prednosť má _POST_).
+> Ak parameter neexistuje, vráti `null`. Ak potrebujete čítať len _GET_ parametre, použite metódu `get()`, pre _POST_ parametre metódu `post()`.
+> Existenciu parametra overíte metódou `hasValue()`.
+
 2. Pohľad `greeting.view.php` vyzerá takto:
 
 ```php
 <?php
 
-/** @var Array $data */
+/** @var string|null $name */
 ?>
 
 <div>
-    Ahoj, <?= $data['name'] ?>
+    Ahoj, <?= htmlspecialchars($name ?? '') ?>
 </div>
 
 ```
@@ -36,5 +40,5 @@ Používateľ môže spolu so žiadosťou poslať v URL adrese aj ďalšie dáta
 3. Na spustenie celej akcie stačí do prehliadača zadať URL adresu [http://localhost/?a=greeting&name=Peter](http://localhost/?a=greeting&name=Peter). Názov
    parametra sa musí zhodovať s tým, ktorý sa nachádza v URL adrese, v tomto prípade `name`. Ak je parametrov viac, oddeľujú sa znakom `&`.
 
-> __Pozor!__ Nie je dobré v pohľade zobraziť priamo to, čo používateľ poslal v požiadavke. Je vhodné pre zobrazením poslaných dát ich upraviť, aby ste sa vyhli
-> možnému XSS útoku. Vo väčšine prípadov na to stačí použiť PHP funkciu [htmlspecialchars()](https://www.php.net/manual/en/function.htmlspecialchars.php) alebo [strip_tags()](https://www.php.net/manual/en/function.strip-tags.php).  
+> __Pozor!__ Nie je dobré v pohľade zobraziť priamo to, čo používateľ poslal v požiadavke. Je potrebné pred zobrazením poslaných dát ich upraviť, aby ste sa vyhli
+> možnému XSS útoku. Vo väčšine prípadov na to stačí použiť PHP funkciu [htmlspecialchars()](https://www.php.net/manual/en/function.htmlspecialchars.php) alebo [strip_tags()](https://www.php.net/manual/en/function.strip-tags.php), ako je to v príklade vyššie.

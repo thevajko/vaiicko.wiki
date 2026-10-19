@@ -12,7 +12,7 @@ správu, že zoznam je prázdny. Dáta pripravíte v kontroléri a pošlete do p
 Akcia `list`, napr. umiestnená v kontroléri `Home` bude vyzerať nasledovne:
 
 ```php
-    public function list(): Response
+    public function list(Request $request): Response
     {
         return $this->html(
             [
@@ -27,12 +27,12 @@ Príslušný pohľad `list.view.php`, ktorý vypíše zoznam, alebo správu, že
 ```php
 <?php
 
-/** @var Array $data */
+/** @var array $list */
 ?>
 
-<?php if (count($data['list']) > 0) : ?>
+<?php if (count($list) > 0) : ?>
     <ul>
-        <?php foreach ($data['list'] as $item) : ?>
+        <?php foreach ($list as $item) : ?>
             <li><?= $item ?></li>
         <?php endforeach ?>
     </ul>
@@ -42,9 +42,18 @@ Príslušný pohľad `list.view.php`, ktorý vypíše zoznam, alebo správu, že
 ```
 
 Ak by bol zoznam prázdny, cyklus `foreach` sa nevykoná a vypíše sa len správa, že v zozname nie sú žiadne položky (stačí v metóde `list()` v kontroléri 
-zmeniť príslušný riadok na `'list ' => []`).
+zmeniť príslušný riadok na `'list' => []`).
 
 Ako je vidno z kódu, v pohľade je možné používať všetky príkazy a funkcie jazyka PHP.
 
 > __Poznámka:__ Chceme upozorniť na špeciálnu syntax, ktorú jazyk PHP podporuje, a to je dvojbodka za jednotlivými príkazmi (napr. if, foreach, atď.). Pri 
 > tejto syntaxi je možné vynechať písanie zložených zátvoriek, čo sprehľadní zdrojový kód pohľadu a zjednoduší hľadanie chýbajúcich zátvoriek.   
+
+## Použitie iného pohľadu
+
+Ak nechcete použiť pohľad, ktorý zodpovedá názvu akcie, môžete jeho názov uviesť ako druhý parameter metódy `html()`. Pohľad sa hľadá v adresári
+aktuálneho kontroléra, napr. nasledovné volanie v kontroléri `Home` použije pohľad `App/Views/Home/list.view.php`:
+
+```php
+return $this->html(['list' => []], 'list');
+```

@@ -1,6 +1,6 @@
 # Architektúra frameworku
 
-Celý koncept fungovania frameworku _Vaiičko_ je postavený na architektonickom vzore __MVCv2__ - __Model-View-Controller__. Úlohou frameworku je naučiť sa, ako
+Celý koncept fungovania frameworku _Vaííčko_ je postavený na architektonickom vzore __MVCv2__ - __Model-View-Controller__. Úlohou frameworku je naučiť sa, ako
 MVC architektúra funguje, odľahčiť vývojára od rutinných častí vývoja a sústrediť jeho pozornosť na tvorbu aplikačnej logiky pre vytváranú webovú aplikáciu.
 
 ## Použitie architektonického návrhového vzoru MVC

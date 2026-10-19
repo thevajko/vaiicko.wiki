@@ -26,7 +26,7 @@ do pohľadu.
 
 Nie vždy chcete z DB načítať všetky záznamy, ale chcete ich obmedziť na základe nejakých kritérií. Tieto kritériá sa v SQL jazyku zapisujú prostredníctvom
 klauzuly `WHERE`. V našom frameworku podmienku uvediete ako dva parametre metódy `getAll()`. Prvý parameter je text podmienky `WHERE` spolu s parametrami
-podmienky zastúpenými znakom `?` a ďalší parameter je pole parametrov podmienky, podobne ako pri metóde `PDO:prepare()` z PDO rozšírenia. Jedna podmienka môže
+podmienky zastúpenými znakom `?` a ďalší parameter je pole parametrov podmienky, podobne ako pri metóde `PDO::prepare()` z PDO rozšírenia. Jedna podmienka môže
 obsahovať viacero častí, napr. pospájaných logickými operátormi a takisto môže obsahovať viacero parametrov. Viac informácií nájdete v PHP dokumentácii
 metódy [`PDO::prepare()`](https://www.php.net/manual/en/pdo.prepare.php).
 
@@ -51,7 +51,25 @@ Volanie tejto metódy vráti pole modelov usporiadané podľa textu zostupne. Sm
 
 > __Poznámka:__ V rámci jedného volania metódy `getAll()` môžete súčasne uviesť aj podmienku, aj spôsob zoradenia dát.
 
-> __Poznámka:__ Hodnota parametru orderBy sa vkladá priamo do sql dotazu, je potrebné zabezpečiť správne escapovanie hodnôt.
+> __Poznámka:__ Hodnota parametra `orderBy` sa vkladá priamo do SQL dopytu, je potrebné zabezpečiť správne escapovanie hodnôt.
+
+## Obmedzenie počtu záznamov (stránkovanie)
+
+Metóda `getAll()` má aj parametre `limit` (maximálny počet vrátených záznamov) a `offset` (počet záznamov, ktoré sa majú preskočiť). Ich kombináciou je
+možné jednoducho vytvoriť stránkovanie, napr. tretia strana po 10 príspevkoch:
+
+```php
+$posts = Post::getAll(orderBy: '`id` desc', limit: 10, offset: 20);
+```
+
+## Zistenie počtu záznamov
+
+Ak potrebujete zistiť len počet záznamov (napr. na výpočet počtu strán), nie je potrebné načítavať všetky dáta. Použite metódu `getCount()`, ktorá
+prijíma rovnakú podmienku ako `getAll()`:
+
+```php
+$count = Post::getCount('`text` LIKE ?', ['A%']);
+```
 
 ## Načítanie jedného záznamu
 
@@ -61,3 +79,21 @@ modelu. Ak záznam s uvedeným primárnym kľúčom neexistuje, volanie vráti h
 ```php
 $post = Post::getOne($id);
 ```
+
+## Načítanie súvisiacich záznamov
+
+Ak sú modely navzájom prepojené cudzím kľúčom, framework vie načítať aj súvisiace záznamy. Predpokladajme, že tabuľka `posts` obsahuje stĺpec `userId`
+(cudzí kľúč do tabuľky `users`, model `User`) a tabuľka `comments` (model `Comment`) obsahuje stĺpec `postId`.
+
+```php
+$post = Post::getOne($id);
+$author = $post->getOneRelated(User::class);         // používateľ, na ktorého odkazuje stĺpec posts.userId (alebo null)
+$comments = $post->getAllRelated(Comment::class);    // pole komentárov, ktorých stĺpec comments.postId odkazuje na tento príspevok
+```
+
+Názov stĺpca s cudzím kľúčom sa odvodí z názvu modelu (`User` → `userId`, pri `SnakeConventions` `user_id`). Ak sa stĺpec volá inak, uveďte ho ako
+druhý parameter, napr. `$post->getOneRelated(User::class, 'authorId')`. Metóda `getAllRelated()` prijíma aj doplňujúcu podmienku a jej parametre,
+napr. `` $post->getAllRelated(Comment::class, where: '`approved` = ?', whereParams: [1]) ``.
+
+> __Poznámka:__ Súvisiace záznamy je možné načítať len pre modely, ktoré boli načítané z DB metódami `getAll()` alebo `getOne()`. Ak súvisiace
+> záznamy načítavate pre všetky modely získané jedným volaním `getAll()` (napr. v cykle), framework ich načíta jedným SQL dopytom naraz.
