@@ -1,12 +1,130 @@
 # Ladenie SQL dopytov
 
-Pri použití metód frameworku na spoluprácu s DB serverom vývojár nevidí, aký SQL dopyt framework zostaví. Najmä pri zložitejších SQL dopytoch toto môže
-predstavovať problém, pretože ani na úrovni DB nie je jednoduché zistiť, aký dopyt bol presne vykonaný. Framework Vaííčko dokáže pomocou nastavenia v
-konfigurácii zapnúť ladenie SQL dopytov. Stačí, ak v triede `App\Configuration` nastavíte konštantu `SHOW_SQL_QUERY` na hodnotu `true`. Po tejto zmene,
-framework pri každej akcii, kde sa nachádza nejaký SQL dopyt, na konci stránky (za celým vygenerovaným HTML) zobrazí všetky SQL dopyty (môže ich byť aj viac).
-Zároveň zastaví presmerovanie na inú akciu (ak bolo nejaké požadované) a namiesto neho zobrazí odkaz, cez ktorý môžete pokračovať, aby vypísané SQL dopyty
-zostali zobrazené:
+Pri použití metód frameworku na spoluprácu s DB serverom vývojár nevidí, aký SQL dopyt framework zostaví. Je to pohodlné, kým všetko funguje.
+Keď však stránka zobrazí iné dáta, ako ste čakali, zoznam je prázdny alebo sa záznam neuložil, prvá otázka znie: _Aký dopyt sa vlastne
+vykonal?_ Najmä pri zložitejších dopytoch to môže predstavovať problém, pretože ani na úrovni databázy nie je jednoduché zistiť, aký dopyt bol presne
+vykonaný a s akými hodnotami.
+
+V tejto kapitole sa dozviete:
+
+- ako zapnúť vo Vaííčku výpis vykonaných SQL dopytov,
+- ako výpis čítať a ako ho využiť pri hľadaní chýb,
+- ako sa pri zapnutom ladení správa presmerovanie a odpovede vo formáte JSON,
+- aké ďalšie postupy pomáhajú pri ladení dopytov.
+
+## Zapnutie výpisu SQL dopytov
+
+Framework Vaííčko dokáže pomocou nastavenia v konfigurácii zapnúť ladenie SQL dopytov. Stačí, ak v triede `App\Configuration` (súbor
+`App/Configuration.php`) nastavíte konštantu `SHOW_SQL_QUERY` na hodnotu `true`:
+
+```php
+    public const SHOW_SQL_QUERY = true;
+```
+
+Po tejto zmene framework pri každej akcii, kde sa nachádza nejaký SQL dopyt, na konci stránky (za celým vygenerovaným HTML) zobrazí všetky SQL
+dopyty, ktoré sa počas spracovania žiadosti vykonali (môže ich byť aj viac). Zároveň zastaví presmerovanie na inú akciu (ak bolo nejaké požadované) a
+namiesto neho zobrazí odkaz, cez ktorý môžete pokračovať, aby vypísané SQL dopyty zostali zobrazené:
 
 ![Výstup ladenia SQL príkazov](images/sql_debugging.png "Výstup ladenia SQL príkazov")
 
 > __Pozor!__ Pred odovzdaním aplikácie nezabudnite ladenie SQL dopytov opäť vypnúť.
+
+## Ako výpis vzniká
+
+Každý SQL príkaz, ktorý framework (alebo vy cez `Connection::getInstance()->prepare()`) vykoná, prechádza cez triedu `Framework\DB\DebugStatement`.
+Tá po vykonaní príkazu zaznamená jeho text do zoznamu (logu) v triede `Connection`. Po odoslaní odpovede prehliadaču trieda `App` skontroluje
+konštantu `SHOW_SQL_QUERY` a ak je zapnutá, celý zoznam vypíše.
+
+Framework pracuje s PDO v režime emulovaných pripravených príkazov – hodnoty parametrov dosadzuje do textu dopytu samotné PDO. Vďaka tomu výpis
+neobsahuje len zástupné znaky `?`, ale __skutočný dopyt aj s dosadenými hodnotami__, presne tak, ako ho dostal databázový server. Takýto dopyt
+môžete skopírovať a spustiť napr. v aplikácii _Adminer_.
+
+## Ako výpis čítať
+
+Pri zobrazení detailu príspevku (`Post::getOne(5)`) uvidíte pod stránkou napríklad:
+
+```
+Sent SQL: [14] DESCRIBE posts
+
+Sent SQL: [43] SELECT id, text FROM `posts` WHERE `id`='5'
+```
+
+- Číslo v hranatých zátvorkách je dĺžka dopytu v znakoch, pre ladenie nie je podstatná.
+- Dopyt `DESCRIBE` framework vykonáva, aby zistil stĺpce tabuľky modelu. Pre každý model sa vykoná najviac raz počas spracovania žiadosti.
+- Hodnota parametra je uzavretá v apostrofoch (`'5'`), aj keď ide o číslo – parametre sa odovzdávajú ako reťazce. Databáza ich pri porovnaní
+  s číselným stĺpcom prevedie.
+
+Výpis vám pomôže odhaliť typické problémy:
+
+| Čo vidíte vo výpise | Čo to znamená |
+|---|---|
+| Dopyt chýba úplne | Kód s dopytom sa vôbec nevykonal (napr. nesplnená podmienka v kontroléri), alebo sa dopyt nepodaril (pozri nižšie). |
+| `WHERE` porovnáva s prázdnou hodnotou, napr. `` `id`='0' `` | Parameter nedorazil – preklep v názve poľa formulára alebo GET parametra, `(int)` z prázdnej hodnoty dalo `0`. |
+| Ten istý dopyt sa opakuje mnohokrát s inou hodnotou | Problém N+1 dopytov – dopyt v cykle. Pozri [Načítanie dát do modelu](15-Načítanie-dát-do-modelu). |
+| `INSERT` namiesto očakávaného `UPDATE` | Model nebol načítaný metódou `getOne()`, ale vytvorený príkazom `new`. Pozri [Ukladanie modelu do DB](16-Ukladanie-modelu-do-DB). |
+| Dopyt je správny, ale vráti iné dáta | Skopírujte ho do _Admineru_ a skúmajte priamo nad dátami. |
+
+## Presmerovanie pri zapnutom ladení
+
+Akcia, ktorá spracúva formulár, končí zvyčajne presmerovaním (pozri [Presmerovanie akcie](10-Presmerovanie-akcie)). Prehliadač by po presmerovaní
+okamžite načítal novú stránku a výpis dopytov z prvej žiadosti – napr. práve ten `INSERT` alebo `UPDATE`, ktorý vás zaujíma – by ste nikdy nevideli.
+Preto framework pri zapnutom ladení presmerovanie nevykoná automaticky. Namiesto toho zobrazí text _In SQL debug mode you have to follow redirect
+manually._ s odkazom a pod ním zoznam dopytov. Až keď si ich prezriete, kliknete na odkaz a pokračujete na cieľovú stránku.
+
+```mermaid
+sequenceDiagram
+    participant P as Prehliadač
+    participant S as Aplikácia
+    P->>S: POST ?c=post&a=save
+    alt SHOW_SQL_QUERY = false
+        S-->>P: 301 + Location – prehliadač ihneď pokračuje
+    else SHOW_SQL_QUERY = true
+        S-->>P: odkaz „follow redirect“ + výpis dopytov
+        P->>S: GET ?c=post&a=index (po kliknutí na odkaz)
+    end
+```
+
+## Obmedzenia
+
+- __Neúspešný dopyt sa vo výpise neobjaví.__ Záznam do logu sa pridáva až po vykonaní príkazu. Ak databáza príkaz odmietne (napr. syntaktická
+  chyba, neexistujúci stĺpec), framework vyhodí výnimku skôr, ako sa dopyt zaznamená. Príčinu vtedy nájdete v texte výnimky, ktorý začína
+  _Query failed:_ a obsahuje chybovú hlášku databázy. Podrobnosti o výnimke sa zobrazia, ak je zapnutá konštanta `SHOW_EXCEPTION_DETAILS` (pozri
+  [Ošetrovanie chýb](23-Ošetrovanie-chýb)).
+- __Výpis pokazí odpovede vo formáte JSON.__ Zoznam dopytov sa pripojí za __každú__ odpoveď, teda aj za JSON z Web API alebo z AJAX volania.
+  Takáto odpoveď už nie je platný JSON a JavaScript ju nedokáže spracovať. Pri ladení API preto výpis vypnite, alebo si odpoveď prezrite priamo
+  v záložke _Network_ vývojárskych nástrojov (pozri [Tvorba Web API](28-Tvorba-Web-API) a [JavaScript a AJAX](29-JavaScript-a-AJAX)).
+- __Výpis je až za celým HTML.__ Ak má stránka pätičku alebo pevne umiestnené prvky, výpis môže byť schovaný úplne dole pod nimi – posuňte stránku
+  na koniec.
+
+> __Tip:__ Zoznam zaznamenaných dopytov je dostupný aj programovo, metódou `Connection::getQueryLog()` (trieda `Framework\DB\Connection`).
+> Vracia pole textov s podrobnými informáciami o každom vykonanom príkaze a jeho parametroch.
+
+## Ďalšie postupy pri ladení dopytov
+
+- __Vyskúšajte dopyt v _Admineri_.__ Zložitejší dopyt (najmä s `JOIN` a `GROUP BY`) si najskôr odlaďte v aplikácii _Adminer_
+  ([http://localhost:8080/](http://localhost:8080/)) s konkrétnymi hodnotami a až potom ho prepíšte do PHP s parametrami.
+- __Overte dáta.__ Mnoho „chýb v dopyte“ je v skutočnosti chybou v dátach – v tabuľke chýba očakávaný záznam alebo cudzí kľúč odkazuje inam.
+- __Použite debugger.__ Krokovaním v debuggeri _Xdebug_ zistíte, s akými hodnotami sa metódy modelu volajú (pozri
+  [Ladenie aplikácie](24-Ladenie-aplikácie)).
+
+## Časté chyby
+
+- __Zabudnuté zapnuté ladenie.__ Odovzdaná aplikácia s výpisom SQL dopytov prezrádza štruktúru databázy a nefunguje v nej presmerovanie ani AJAX.
+- __Hľadanie neúspešného dopytu vo výpise.__ Dopyt, ktorý skončil chybou, vo výpise nebude – čítajte text výnimky.
+- __Ladenie API so zapnutým výpisom.__ JavaScript hlási chybu parsovania JSON, pretože za JSON sa pripojil výpis dopytov.
+
+## Zhrnutie
+
+- Výpis vykonaných SQL dopytov zapnete konštantou `SHOW_SQL_QUERY = true` v `App/Configuration.php`.
+- Výpis obsahuje skutočné dopyty s dosadenými hodnotami parametrov, ktoré môžete spustiť aj v _Admineri_.
+- Pri zapnutom ladení sa presmerovanie nevykoná automaticky, ale cez odkaz _follow redirect_.
+- Neúspešné dopyty vo výpise nie sú a výpis kazí JSON odpovede; pred odovzdaním ladenie vypnite.
+
+## Otázky a úlohy na precvičenie
+
+1. Zapnite ladenie SQL dopytov a otvorte zoznam príspevkov. Koľko dopytov sa vykonalo a prečo je medzi nimi aj `DESCRIBE`?
+2. Uložte nový príspevok cez formulár. Ako vyzerá dopyt `INSERT` a ktorý stĺpec má hodnotu `NULL`?
+3. Upravte existujúci príspevok a porovnajte dopyt `UPDATE` s dopytom `INSERT` z predchádzajúcej úlohy. Podľa čoho framework vie, ktorý riadok
+   má zmeniť?
+4. Zobrazte zoznam 10 príspevkov s autorom pomocou `getOneRelated()`. Koľko dopytov na tabuľku `users` vidíte vo výpise? Vysvetlite prečo.
+5. Zámerne urobte v podmienke metódy `getAll()` preklep v názve stĺpca. Objaví sa dopyt vo výpise? Kde nájdete príčinu chyby?
