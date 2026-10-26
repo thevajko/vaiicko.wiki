@@ -73,7 +73,7 @@ Najjednoduchší príklad – akcia `hi` v kontroléri `HomeController`, ktorá 
     }
 ```
 
-Ak do prehliadača zadáte adresu `http://localhost/?c=Home&a=hi`, prehliadač skončí na adrese `http://localhost/?c=Home&a=hello`.
+Ak do prehliadača zadáte adresu `http://localhost/?c=Home&a=hi`, prehliadač skončí na adrese `http://localhost/?c=home&a=hello` (metóda `url()` zapisuje názov kontroléra s malým začiatočným písmenom, framework si ho pri spracovaní žiadosti opäť zmení na veľké).
 
 Všimnite si, že metóde `redirect()` neodovzdávate názov akcie, ale __hotovú URL adresu__. Na jej zostavenie slúži pomocná metóda `url()`:
 
