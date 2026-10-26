@@ -6,7 +6,7 @@ Počas vývoja aplikácie, ale aj počas jej behu môže vzniknúť mnoho rôzny
 
 Chyby je možné rozdeliť do niekoľkých základných skupín:
 
-* Chyby pri vývoji aplikácie,
+* chyby pri vývoji aplikácie,
 * chyby pri behu aplikácie,
 * logické chyby.
 
@@ -57,6 +57,13 @@ informáciami o tom, kde chyba vznikla:
 > aplikácie (trieda `App\Configuration`) nastaviť konštantu `SHOW_EXCEPTION_DETAILS`. Ak ju nastavíte na `false`, zobrazí sa len chyba, ale jej
 > detaily nebudú zobrazené.
 
+### Neexistujúca stránka
+
+Ak používateľ zadá URL adresu s neexistujúcim kontrolérom alebo akciou (alebo s neplatným názvom, napr. so špeciálnymi znakmi), framework automaticky
+vráti chybu _404 - Not Found_. Nie je potrebné to nijako ošetrovať. Ak je zapnuté zobrazovanie detailov chýb (`SHOW_EXCEPTION_DETAILS`), pod
+chybou sa zobrazí aj dôvod (napr. „Controller App\Controllers\PostController (file ...) was not found.“), čo pomáha pri vývoji. Používateľ
+s vypnutými detailmi uvidí len samotnú chybu 404.
+
 ### Používateľské chyby
 
 Na chyby, ktoré vzniknú zásahom používateľa (napr. v URL adrese prepíše spomínaný parameter `id`), by aplikácia mala nejako reagovať. Nemala by nechať túto
@@ -72,13 +79,28 @@ if (is_null($post)) {
 }
 ```
 
-Ako druhý parameter konštruktora môžete uviesť vlastný text chyby, napr. `throw new HttpException(404, 'Príspevok neexistuje');`.
-
-Používateľ uvidí túto chybu:
+Používateľ uvidí túto chybu (na obrázku je zapnuté zobrazovanie detailov, preto je pod nadpisom aj miesto, kde výnimka vznikla):
 
 ![404 - Not found](images/chyba_404.png)
 
-Samozrejme, zobrazenie detailov o chybe môžete potlačiť, ako bolo uvedené v poznámke vyššie.
+Ak zobrazovanie detailov vypnete (konštanta `SHOW_EXCEPTION_DETAILS`, pozri poznámku vyššie), používateľ uvidí len nadpis _404 - Not Found_.
+
+#### Vlastný text chyby
+
+V predchádzajúcom príklade sa zobrazí štandardný text, ktorý zodpovedá stavovému kódu (pre kód 404 je to _Not Found_). Ak chcete používateľovi
+oznámiť, čo presne sa stalo, uveďte vlastný text ako druhý parameter konštruktora:
+
+```php
+if (is_null($post)) {
+    throw new HttpException(404, 'Príspevok neexistuje');
+}
+```
+
+Nadpis chybovej stránky potom bude _404 - Príspevok neexistuje_. Stavový kód odpovede zostane 404, mení sa len zobrazený text. Pri odpovedi vo formáte
+JSON sa text vráti v atribúte `status`.
+
+> __Pozor!__ Text chyby sa zobrazí používateľovi aj pri vypnutých detailoch, preto doň nevkladajte interné informácie (napr. SQL dopyt alebo
+> cestu k súboru).
 
 > __Poznámka:__ Chybu je vhodné spojiť s HTTP stavovým kódom odpovede, ako z príkladu vidno, server vráti chybu _404 - Not found_, keďže záznam sa nenašiel.
 > Obdobne, ak sa používateľ pokúša dostať na akciu, ktorú nemá povolenú, mal by dostať stavový kód odpovede _403 - Forbidden_ a pod. [Zoznam HTTP

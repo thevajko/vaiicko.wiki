@@ -32,7 +32,7 @@ Používateľ môže spolu so žiadosťou poslať v URL adrese aj ďalšie dáta
 ?>
 
 <div>
-    Ahoj, <?= htmlspecialchars($name ?? '') ?>
+    Ahoj, <?= e($name) ?>
 </div>
 
 ```
@@ -41,4 +41,7 @@ Používateľ môže spolu so žiadosťou poslať v URL adrese aj ďalšie dáta
    parametra sa musí zhodovať s tým, ktorý sa nachádza v URL adrese, v tomto prípade `name`. Ak je parametrov viac, oddeľujú sa znakom `&`.
 
 > __Pozor!__ Nie je dobré v pohľade zobraziť priamo to, čo používateľ poslal v požiadavke. Je potrebné pred zobrazením poslaných dát ich upraviť, aby ste sa vyhli
-> možnému XSS útoku. Vo väčšine prípadov na to stačí použiť PHP funkciu [htmlspecialchars()](https://www.php.net/manual/en/function.htmlspecialchars.php) alebo [strip_tags()](https://www.php.net/manual/en/function.strip-tags.php), ako je to v príklade vyššie.
+> možnému XSS útoku. Framework na to poskytuje funkciu `e()`, ktorá je dostupná v každom pohľade, ako je to v príklade vyššie. Funkcia nahradí znaky
+> so špeciálnym významom v HTML (`<`, `>`, `&`, `"`, `'`) ich HTML entitami (interne používa PHP funkciu
+> [htmlspecialchars()](https://www.php.net/manual/en/function.htmlspecialchars.php)) a hodnotu `null` vypíše ako prázdny reťazec.
+> Viac v článku [Bezpečnosť](27-Bezpečnosť).

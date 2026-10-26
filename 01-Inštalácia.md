@@ -38,3 +38,5 @@ Niekoľko doplňujúcich informácií ku konfigurácii:
   Databázu je možné pri spustení inicializovať a naplniť dátami pomocou vlastného sql skriptu (skriptov). Skripty musia byť umiestnené v adresári `docker/sql`. Skripty sa spustia len raz, pri vytvorení kontajnera. Pri reštarte sa skripty už opätovne nespúšťajú.
   Databázový server je lokálne dostupný na porte __3306__.
 - __adminer__ (webová aplikácia na správu DB) beží na porte __8080__ a je dostupná cez prehliadač na adrese [http://localhost:8080/](http://localhost:8080/)
+
+Podrobnejšie informácie o práci s _Docker_ konfiguráciou a databázou nájdete v článku [Práca s Dockerom a databázou](02-Práca-s-Dockerom-a-databázou).

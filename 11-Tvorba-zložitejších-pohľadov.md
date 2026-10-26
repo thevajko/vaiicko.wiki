@@ -57,3 +57,75 @@ aktuálneho kontroléra, napr. nasledovné volanie v kontroléri `Home` použije
 ```php
 return $this->html(['list' => []], 'list');
 ```
+
+## Zobrazenie zoznamu modelov
+
+Najčastejšie budete v pohľade zobrazovať modely načítané z databázy. Akcia kontroléra `PostController`:
+
+```php
+    public function index(Request $request): Response
+    {
+        return $this->html(['posts' => Post::getAll(orderBy: '`id` desc')]);
+    }
+```
+
+Pohľad `App/Views/Post/index.view.php`:
+
+```php
+<?php
+
+/** @var \App\Models\Post[] $posts */
+/** @var \Framework\Support\LinkGenerator $link */
+?>
+
+<?php foreach ($posts as $post) : ?>
+    <div class="card mb-2">
+        <div class="card-body">
+            <?= e($post->getText()) ?>
+            <a href="<?= $link->url('post.edit', ['id' => $post->getId()]) ?>">Upraviť</a>
+        </div>
+    </div>
+<?php endforeach ?>
+```
+
+## Opakovane použiteľné časti pohľadov
+
+Ak sa rovnaká časť HTML kódu opakuje vo viacerých pohľadoch (napr. karta príspevku, stránkovanie, formulár), môžete ju presunúť do samostatného súboru
+a vložiť ho príkazom `require`. Vložený súbor má prístup ku všetkým premenným pohľadu, ktorý ho vložil (aj k `$link` a `$user`). Súbory, ktoré nie sú
+samostatnými pohľadmi, je vhodné pomenovať s podčiarnikom na začiatku, napr. `App/Views/Post/_card.php`:
+
+```php
+<?php
+
+/** @var \App\Models\Post $post */
+?>
+<div class="card mb-2">
+    <div class="card-body"><?= e($post->getText()) ?></div>
+</div>
+```
+
+V pohľade ho potom použijete takto (premenná `$post` je v cykle nastavená na aktuálny príspevok):
+
+```php
+<?php foreach ($posts as $post) : ?>
+    <?php require __DIR__ . '/_card.php' ?>
+<?php endforeach ?>
+```
+
+Časti spoločné pre viacero kontrolérov môžete umiestniť napr. do adresára `App/Views/_Shared` a vložiť ich príkazom
+`require __DIR__ . '/../_Shared/pagination.php'`.
+
+## Formátovanie dát
+
+Formátovanie údajov na zobrazenie je jediná logika, ktorá do pohľadu patrí. Napríklad:
+
+```php
+<?= date('j. n. Y H:i', strtotime($post->getCreatedAt())) ?>   <!-- dátum z DB (2024-03-15 14:30:00) ako 15. 3. 2024 14:30 -->
+<?= number_format($product->getPrice(), 2, ',', ' ') ?> €      <!-- 1234.5 ako 1 234,50 € -->
+<?= nl2br(e($post->getText())) ?>               <!-- zachovanie zalomení riadkov z textového poľa -->
+```
+
+Ak rovnaké formátovanie používate na viacerých miestach, vytvorte si pomocnú triedu (pozri [Štruktúra projektu a konvencie](03-Štruktúra-projektu-a-konvencie)).
+
+> __Pozor!__ Všetky texty, ktoré pochádzajú od používateľa (aj tie uložené v databáze), vypisujte cez funkciu `e()`. Viac v článku
+> [Bezpečnosť](27-Bezpečnosť).

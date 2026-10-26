@@ -50,6 +50,6 @@ nebeží v koreňovom adresári web servera:
 ## URL adresy v kontroléri
 
 Ak potrebujete vytvárať URL adresy v kontroléri, použijete rovnakú metódu `url()` triedy `LinkGenerator`. Pre uľahčenie práce vývojára, priamo v kontroléri
-je dostupná pomocná metóda `url()` s rovnakými parametrami. Jej použitie si ukážeme v článku [Presmerovanie akcie](08-Presmerovanie-akcie).
+je dostupná pomocná metóda `url()` s rovnakými parametrami. Jej použitie si ukážeme v článku [Presmerovanie akcie](10-Presmerovanie-akcie).
 
 Kompletný popis parametrov metódy `url()` je možné nájsť v __PHPDoc__ dokumentácii triedy `Framework\Support\LinkGenerator`.

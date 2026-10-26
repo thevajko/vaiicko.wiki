@@ -39,4 +39,44 @@ $view->setLayout('auth');
 
 Ak pohľad nemá byť vložený do žiadneho rozloženia (napr. pohľad zobrazujúci chyby), stačí zavolať `$view->setLayout(null);`.
 
-Pri odosielaní odpovede sa do rozloženia stránky vloží pohľad a celý kompletný súbor HTML sa pošle používateľovi. 
+Pri odosielaní odpovede sa do rozloženia stránky vloží pohľad a celý kompletný súbor HTML sa pošle používateľovi.
+
+## Vytvorenie vlastného rozloženia
+
+Vlastné rozloženie vytvoríte tak, že v adresári `App/Views/Layouts` vytvoríte nový súbor, napr. `admin.layout.view.php`. Najjednoduchšie je skopírovať
+existujúce rozloženie `root.layout.view.php` a upraviť ho. Rozloženie musí obsahovať celú HTML stránku a na mieste, kde sa má zobraziť obsah pohľadu,
+vypísať premennú `$contentHTML`:
+
+```php
+<?php
+
+/** @var string $contentHTML */
+/** @var \Framework\Auth\AppUser $user */
+/** @var \Framework\Support\LinkGenerator $link */
+?>
+<!DOCTYPE html>
+<html lang="sk">
+<head>
+    <meta charset="UTF-8">
+    <title><?= App\Configuration::APP_NAME ?> - administrácia</title>
+    <link rel="stylesheet" href="<?= $link->asset('css/styl.css') ?>">
+</head>
+<body>
+<nav>...menu administrácie...</nav>
+<main>
+    <?= $contentHTML ?>
+</main>
+</body>
+</html>
+```
+
+> __Pozor!__ Ak máte v aplikácii zapnutú ochranu _Content Security Policy_ (konštanta `CONTENT_SECURITY_POLICY`) a v rozložení načítavate skripty,
+> štýly alebo fonty z iného servera ako `cdn.jsdelivr.net` (napr. Google Fonts), musíte tento server v pravidlách povoliť, inak ich prehliadač
+> zablokuje. Pozri [Bezpečnosť](27-Bezpečnosť).
+
+Pohľady, ktoré majú toto rozloženie použiť, ho nastavia volaním `$view->setLayout('admin');`. Ak chcete nové rozloženie použiť ako predvolené pre všetky
+pohľady, zmeňte konštantu `ROOT_LAYOUT` v konfigurácii.
+
+> __Pozor!__ Rozloženie nemá prístup k dátam, ktoré kontrolér poslal do pohľadu. Nie je preto možné napr. nastaviť titulok stránky (`<title>`) z akcie
+> kontroléra. Ak potrebujete, aby sa niektorá časť rozloženia menila, vytvorte pre ňu samostatné rozloženie.
+

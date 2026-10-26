@@ -22,4 +22,7 @@ máte spustenú _docker_ konfiguráciu z FW). Napr., ak sa pokúsite načítať 
 Ak nie je, pokúsi sa pripojiť. Ak už je databázový server pripojený, použije sa vytvorené pripojenie.
 
 > __Poznámka:__ Docker konfigurácia umožňuje, aby sa pri prvom štarte DB servera spustili SQL skripty, ktoré sú umiestnené v adresári `docker/sql`. Tieto
-> súbory (jeden, alebo viac) môžu obsahovať napr. príkazy na vytvorenie všetkých DB tabuliek a naplnenie tabuliek dátami.   
+> súbory (jeden, alebo viac) môžu obsahovať napr. príkazy na vytvorenie všetkých DB tabuliek a naplnenie tabuliek dátami.
+
+Ako pripraviť SQL skripty, pracovať s aplikáciou _Adminer_ a nastaviť pripojenie pri vlastnom web serveri, nájdete v článku
+[Práca s Dockerom a databázou](02-Práca-s-Dockerom-a-databázou).

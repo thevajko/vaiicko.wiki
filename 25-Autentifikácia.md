@@ -36,10 +36,71 @@ class DbAuthenticator extends SessionAuthenticator
     protected function authenticate(string $username, string $password): ?IIdentity
     {
         $user = User::getAll('`login` = ?', [$username])[0] ?? null;
-        if ($user !== null && password_verify($password, $user->getPasswordHash())) {
+        if ($user !== null && password_verify($password, $user->getPassword())) {
             return $user; // trieda User musí implementovať rozhranie IIdentity
         }
         return null;
+    }
+}
+```
+
+Model používateľa (tabuľka `users` so stĺpcami `id`, `login`, `password` a `role`, pozri vzorový SQL skript v článku
+[Práca s Dockerom a databázou](02-Práca-s-Dockerom-a-databázou)) implementuje rozhranie `IIdentity`, aby ho bolo možné použiť ako identitu:
+
+```php
+<?php
+
+namespace App\Models;
+
+use Framework\Core\IIdentity;
+use Framework\Core\Model;
+
+class User extends Model implements IIdentity
+{
+    protected ?int $id = null;
+    protected ?string $login = null;
+    protected ?string $password = null; // hash hesla, nie heslo
+    protected ?string $role = null;
+
+    public function getId(): ?int
+    {
+        return $this->id;
+    }
+
+    public function getLogin(): ?string
+    {
+        return $this->login;
+    }
+
+    public function setLogin(string $login): void
+    {
+        $this->login = $login;
+    }
+
+    public function getPassword(): ?string
+    {
+        return $this->password;
+    }
+
+    public function setPassword(string $passwordHash): void
+    {
+        $this->password = $passwordHash;
+    }
+
+    public function getRole(): ?string
+    {
+        return $this->role;
+    }
+
+    public function setRole(string $role): void
+    {
+        $this->role = $role;
+    }
+
+    // metóda vyžadovaná rozhraním IIdentity
+    public function getName(): string
+    {
+        return $this->login;
     }
 }
 ```
@@ -51,7 +112,9 @@ public const AUTH_CLASS = \App\Auth\DbAuthenticator::class;
 ```
 
 > __Poznámka:__ Pri úspešnom prihlásení sa do _session_ uloží celý objekt identity, ktorý vrátila metóda `authenticate()`. Ak potrebujete v aplikácii ďalšie
-> údaje o prihlásenom používateľovi (napr. jeho `id` alebo rolu), stačí ich pridať ako atribúty a metódy do triedy identity.
+> údaje o prihlásenom používateľovi (napr. jeho `id` alebo rolu), stačí ich pridať ako atribúty a metódy do triedy identity. Uložený objekt je však
+> len kópia stavu v čase prihlásenia. Ak sa údaje používateľa v DB zmenia (napr. rola), prejavia sa až po opätovnom prihlásení. Ak potrebujete vždy
+> aktuálne údaje, načítajte používateľa z DB podľa jeho `id`: `User::getOne($this->user->getId())`.
 
 ## Použitie autentifikácie v pohľadoch
 
@@ -98,3 +161,82 @@ public function authorize(Request $request, string $action): bool
 Návratová hodnota metódy bude `true` alebo `false`, podľa toho, či sa akcia (všetky akcie) majú vykonať, alebo nie. Ak sa neprihlásený používateľ pokúsi
 pristúpiť na akciu, ktorá nie je povolená, framework ho presmeruje na stránku s prihlásením. Ak je používateľ prihlásený a akcia mu nie je povolená, framework
 vráti chybu _403 - Forbidden_.
+
+## Registrácia používateľa
+
+Pri registrácii sa do databázy nikdy neukladá heslo v čitateľnej podobe, ale len jeho _hash_, ktorý vytvorí PHP funkcia `password_hash()`. Pri prihlásení
+sa heslo overí funkciou `password_verify()` (pozri triedu `DbAuthenticator` vyššie). Akcia na registráciu v kontroléri `AuthController` môže vyzerať takto:
+
+```php
+    public function register(Request $request): Response
+    {
+        $errors = [];
+        $login = trim((string)$request->post('login'));
+
+        if ($request->isPost()) {
+            $password = (string)$request->post('password');
+            if (!preg_match('/^[a-zA-Z0-9_]{3,50}$/', $login)) {
+                $errors[] = 'Login musí mať 3 až 50 znakov a môže obsahovať len písmená bez diakritiky, číslice a podčiarnik.';
+            } elseif (User::getCount('`login` = ?', [$login]) > 0) {
+                $errors[] = 'Používateľ s týmto loginom už existuje.';
+            }
+            if (mb_strlen($password) < 8) {
+                $errors[] = 'Heslo musí mať aspoň 8 znakov.';
+            } elseif ($password !== $request->post('password2')) {
+                $errors[] = 'Heslá sa nezhodujú.';
+            }
+
+            if (count($errors) === 0) {
+                $user = new User();
+                $user->setLogin($login);
+                $user->setPassword(password_hash($password, PASSWORD_DEFAULT));
+                $user->setRole('user');
+                $user->save();
+
+                // používateľa po registrácii rovno prihlásime
+                $this->app->getAuthenticator()->login($login, $password);
+                return $this->redirect($this->url('home.index'));
+            }
+        }
+
+        return $this->html(compact('errors', 'login'));
+    }
+```
+
+Pohľad `App/Views/Auth/register.view.php` obsahuje formulár s poľami `login`, `password` a `password2` odosielaný metódou _POST_ na akciu
+`auth.register` a zoznam chýb (podobne ako v článku [Spracovanie formulárov](20-Spracovanie-formulárov)). Pomocou `$view->setLayout('auth');` môže
+použiť rovnaké rozloženie ako prihlasovací formulár.
+
+> __Poznámka:__ Stĺpec na uloženie hashu hesla by mal mať dĺžku aspoň 255 znakov, pretože dĺžka hashu sa môže v budúcich verziách PHP zmeniť.
+
+## Návrat na pôvodnú stránku po prihlásení
+
+Ak neprihlásený používateľ otvorí stránku, ktorá vyžaduje prihlásenie, framework ho presmeruje na prihlasovaciu stránku. Po prihlásení ho vzorová akcia
+`login` presmeruje vždy na rovnakú stránku (`admin.index`). Ak chcete používateľa vrátiť na stránku, ktorú pôvodne otváral, uložte si jej adresu
+do _session_ v metóde `authorize()`:
+
+```php
+    public function authorize(Request $request, string $action): bool
+    {
+        if (!$this->user->isLoggedIn()) {
+            $this->app->getSession()->set('returnUrl', $request->server('REQUEST_URI'));
+            return false;
+        }
+        return true;
+    }
+```
+
+A v akcii `login` v kontroléri `AuthController` po úspešnom prihlásení použite uloženú adresu:
+
+```php
+            if ($logged) {
+                $session = $this->app->getSession();
+                $returnUrl = $session->get('returnUrl');
+                $session->remove('returnUrl');
+                return $this->redirect($returnUrl ?? $this->url('admin.index'));
+            }
+```
+
+> __Pozor!__ Adresu na návrat nikdy neberte z parametra v URL adrese (napr. `?return=...`) bez kontroly. Útočník by tak mohol používateľa po prihlásení
+> presmerovať na podvodnú stránku.
+

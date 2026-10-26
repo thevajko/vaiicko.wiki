@@ -67,5 +67,12 @@ class MyFirstController extends BaseController
 
 4. Do okna prehliadača napíšte URL adresu [http://localhost/?c=MyFirst&a=myPage](http://localhost/?c=MyFirst&a=myPage) a uvidíte výsledok.
 
-> __Pozor!__ Framework zmení na veľké len prvé písmeno parametra `c`. Adresa `?c=myFirst` preto bude fungovať, ale `?c=myfirst` nie, pretože by sa hľadala
-> trieda `MyfirstController`.
+> __Pozor!__ Framework zmení na veľké len prvé písmeno parametra `c`. Adresa `?c=myFirst` preto bude fungovať, ale `?c=myfirst` skončí chybou
+> _404 - Not Found_, pretože by sa hľadal súbor `MyfirstController.php`.
+
+> __Pozor!__ Kontrolér nesmie nič vypisovať priamo (napr. príkazmi `echo`, `print_r` alebo `var_dump`). Všetok výstup musí ísť cez odpoveď, ktorú akcia
+> vráti. Ak kontrolér niečo vypíše, framework zobrazí chybu „It is not allowed to send any output (e.g. echo) from the controller.“ Ako hľadať chyby
+> bez výpisov z kontroléra, sa dozviete v článku [Ladenie aplikácie](24-Ladenie-aplikácie).
+
+> __Poznámka:__ Predok `BaseController` štandardne povoľuje spustenie všetkých akcií všetkým používateľom. Ak majú byť niektoré akcie dostupné len
+> prihláseným používateľom, prekryte v kontroléri metódu `authorize()` (pozri [Autentifikácia](25-Autentifikácia)).
