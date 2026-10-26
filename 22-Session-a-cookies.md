@@ -7,6 +7,75 @@ o používateľovi medzi jednotlivými žiadosťami (napr. obsah nákupného ko�
   zatvorení prehliadača, po odhlásení alebo po čase nečinnosti.
 * __Cookies__ – údaje sú uložené v prehliadači a posielajú sa na server s každou žiadosťou. Používateľ ich môže čítať aj meniť. Môžu mať dlhú platnosť.
 
+V tejto kapitole sa dozviete:
+
+- čo znamená, že HTTP je bezstavový protokol, a ako sa to obchádza,
+- ako fungujú cookies a session „pod kapotou“,
+- ako vo Vaííčku ukladať údaje do session a ako ich čítať,
+- ako zobraziť jednorazové oznámenie po presmerovaní (flash správu),
+- ako nastaviť, prečítať a zmazať cookie,
+- kedy použiť session, kedy cookie a čo do nich nikdy neukladať.
+
+## Prečo HTTP potrebuje pomoc
+
+Každá HTTP žiadosť je pre server úplne nová. Server (a teda aj PHP skript) po odoslaní odpovede „zabudne“ všetko, čo počas žiadosti zistil – všetky
+premenné, objekty aj načítané dáta zaniknú. Ak teda používateľ v jednej žiadosti pridá tovar do košíka a v ďalšej si otvorí stránku košíka, server
+bez ďalšej pomoci nevie, že ide o toho istého človeka. Rovnako by nefungovalo ani prihlásenie – server by pri každej žiadosti nevedel, kto ju poslal.
+
+### Cookies
+
+Riešením je __cookie__ – malý kúsok textu, ktorý server pošle prehliadaču v hlavičke odpovede `Set-Cookie`. Prehliadač si ho uloží a pri
+__každej ďalšej žiadosti__ na ten istý server ho automaticky pošle späť v hlavičke `Cookie`:
+
+```http
+HTTP/1.1 200 OK
+Set-Cookie: theme=dark; Expires=Fri, 26 Oct 2027 10:00:00 GMT; Path=/
+```
+
+```http
+GET /?c=home&a=index HTTP/1.1
+Host: localhost
+Cookie: theme=dark
+```
+
+Okrem názvu a hodnoty má cookie aj ďalšie vlastnosti, ktoré zodpovedajú parametrom metódy `setCookie()`:
+
+| Vlastnosť | Význam |
+|---|---|
+| `expires` | Čas zániku (Unix timestamp). Hodnota `0` znamená, že cookie zanikne po zatvorení prehliadača. |
+| `path` | Pre ktoré cesty na serveri sa cookie posiela. Hodnota `/` znamená celý web. |
+| `domain` | Pre ktorú doménu (a jej subdomény) sa cookie posiela. |
+| `secure` | Cookie sa pošle len cez šifrované spojenie HTTPS. |
+| `httponly` | Cookie sa posiela len v HTTP žiadostiach, JavaScript na stránke ju nemôže prečítať (ochrana pri útoku XSS). |
+
+### Session
+
+Cookie má dve nevýhody: používateľ ju môže ľubovoľne meniť a jej veľkosť je obmedzená (približne 4 KB). Preto sa údaje, ktorým musí aplikácia
+dôverovať, ukladajú do __session__. Údaje session sú uložené __na serveri__ (v PHP štandardne v súbore) a prehliadač dostane len náhodný, ťažko
+uhádnuteľný identifikátor session v cookie s názvom `PHPSESSID`. Pri každej žiadosti podľa neho PHP nájde a načíta správne údaje:
+
+```mermaid
+sequenceDiagram
+    participant P as Prehliadač
+    participant S as Server (PHP)
+    participant F as Úložisko session
+    P->>S: GET ?c=cart&a=addToCart&id=7 (bez cookie)
+    S->>F: vytvor session s ID "a3f9..."
+    S->>F: ulož cart = [7 => 1]
+    S-->>P: odpoveď + Set-Cookie: PHPSESSID=a3f9...
+    P->>S: GET ?c=cart&a=index, Cookie: PHPSESSID=a3f9...
+    S->>F: načítaj session "a3f9..."
+    F-->>S: cart = [7 => 1]
+    S-->>P: stránka s obsahom košíka
+```
+
+Používateľ teda vidí len identifikátor, nie samotné údaje, a nemôže ich zmeniť. Kto však identifikátor session získa (napr. ukradnutím cookie),
+môže sa za používateľa vydávať. Preto je dôležitá ochrana pred XSS a používanie HTTPS (pozri [Bezpečnosť](27-Bezpečnosť)).
+
+> __Tip:__ Cookies, ktoré má prehliadač uložené pre vašu aplikáciu, si môžete pozrieť vo vývojárskych nástrojoch (F12) na záložke _Application_
+> (Chrome) alebo _Storage_ (Firefox). Nájdete tam aj cookie `PHPSESSID`. Skúste ju zmazať a obnoviť stránku – aplikácia vás „zabudne“
+> (napr. sa odhlásite a košík bude prázdny).
+
 ## Session
 
 Objekt na prácu so _session_ získate v kontroléri volaním `$this->app->getSession()`. Ponúka tieto metódy:
@@ -102,3 +171,50 @@ Cookie zmažete tak, že ju nastavíte s časom platnosti v minulosti, napr. `$r
 
 > __Pozor!__ Hodnotu cookie môže používateľ ľubovoľne zmeniť. Neukladajte do nej preto nič, čomu musí aplikácia dôverovať (napr. identifikátor
 > prihláseného používateľa alebo jeho rolu), a jej hodnotu vždy kontrolujte rovnako ako ostatné vstupy od používateľa.
+
+Všimnite si, že v príklade sa hodnota cookie neprenáša do aplikácie ako taká, ale prevedie sa na jednu z dvoch povolených hodnot (`dark` alebo
+`light`). Ak by používateľ cookie zmenil na nezmyselnú hodnotu, aplikácia použije predvolenú tému.
+
+> __Poznámka:__ Nastavená cookie sa v `$request->cookie()` objaví až pri __nasledujúcej__ žiadosti. Prehliadač ju totiž dostane až v odpovedi
+> a pošle ju späť až s ďalšou žiadosťou. Aj preto je v príklade po nastavení cookie použité presmerovanie.
+
+## Session, alebo cookie?
+
+| Otázka | Session | Cookie |
+|---|---|---|
+| Kde sú údaje uložené? | Na serveri | V prehliadači |
+| Môže ich používateľ meniť? | Nie | Áno |
+| Ako dlho platia? | Do zatvorenia prehliadača, odhlásenia alebo vypršania nečinnosti | Podľa nastaveného času, aj roky |
+| Veľkosť | Prakticky neobmedzená | Približne 4 KB |
+| Typické použitie | Prihlásený používateľ, košík, flash správy | Jazyk, téma vzhľadu, „zapamätať si ma“, súhlas s cookies |
+
+## Časté chyby
+
+- __Citlivé údaje v cookie.__ Rola používateľa, cena tovaru alebo identifikátor používateľa v cookie sú pozvánkou pre útočníka – stačí ich prepísať
+  vo vývojárskych nástrojoch.
+- __Celé objekty v session.__ Do session sa dá uložiť aj objekt modelu, no ide o kópiu z okamihu uloženia. Ak sa záznam v databáze medzitým zmení,
+  v session zostanú staré údaje. Je preto lepšie ukladať len identifikátory (napr. ID produktov v košíku) a dáta načítať z databázy.
+- __Flash správa, ktorá nezmizne.__ Ak správu po prečítaní neodstránite metódou `remove()`, zobrazí sa pri každej ďalšej návšteve stránky.
+- __Očakávanie cookie v tej istej žiadosti.__ Cookie nastavená v akcii nie je dostupná v `$request->cookie()` v tej istej žiadosti.
+- __Prístup k `$_SESSION` alebo `$_COOKIE` priamo.__ Používajte objekty frameworku (`$this->app->getSession()`, `$request->cookie()`,
+  `$response->setCookie()`). Kód je prehľadnejší a ľahšie sa testuje.
+- __Zmazanie cookie s inou cestou.__ Cookie zmažete len vtedy, ak pri mazaní uvediete rovnaký parameter `path` (a `domain`), ako pri jej vytvorení.
+
+## Zhrnutie
+
+- HTTP je bezstavový protokol. Na uchovanie údajov medzi žiadosťami slúžia cookies (v prehliadači) a session (na serveri).
+- Session je identifikovaná cookie `PHPSESSID`, samotné údaje sú na serveri a používateľ ich nemôže meniť.
+- V kontroléri pracujete so session cez `$this->app->getSession()` a metódy `get()`, `set()`, `hasKey()`, `remove()`.
+- Flash správa je hodnota v session, ktorú cieľová akcia po prečítaní hneď odstráni.
+- Cookie nastavíte metódou `setCookie()` objektu odpovede a prečítate metódou `$request->cookie()`. Jej hodnote nikdy slepo neverte.
+
+## Otázky a úlohy na precvičenie
+
+1. Prihláste sa do aplikácie a vo vývojárskych nástrojoch nájdite cookie `PHPSESSID`. Zmažte ju a obnovte stránku. Čo sa stalo a prečo?
+2. Implementujte nákupný košík z príkladu: akciu na pridanie produktu, akciu na zobrazenie košíka a akciu na jeho vyprázdnenie.
+3. Doplňte do správy príspevkov flash správy „Príspevok bol uložený“ a „Príspevok bol zmazaný“ a zobrazte ich na stránke so zoznamom príspevkov.
+   Kód na zobrazenie správy vložte do samostatného pohľadu, aby ste ho mohli použiť aj na iných stránkach
+   (pozri [Tvorba zložitejších pohľadov](11-Tvorba-zložitejších-pohľadov)).
+4. Vytvorte prepínač jazyka (slovenčina/angličtina), ktorý si voľbu zapamätá v cookie na 30 dní. Zabezpečte, aby neplatná hodnota cookie
+   nespôsobila chybu.
+5. Vysvetlite, prečo nie je bezpečné uložiť po prihlásení do cookie hodnotu `user_id=5` a podľa nej určovať, kto je prihlásený.

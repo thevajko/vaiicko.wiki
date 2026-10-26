@@ -1,6 +1,17 @@
 # Ošetrovanie chýb
 
-Počas vývoja aplikácie, ale aj počas jej behu môže vzniknúť mnoho rôznych chýb.
+Počas vývoja aplikácie, ale aj počas jej behu môže vzniknúť mnoho rôznych chýb. Niektoré spôsobíte vy ako vývojári (preklep v názve metódy),
+iné prostredie (databázový server nebeží) a ďalšie používateľ (v URL adrese zmení identifikátor na neexistujúci). Úlohou aplikácie nie je
+chybám za každú cenu zabrániť – to sa ani nedá – ale __rozumne na ne zareagovať__: vývojárovi poskytnúť čo najviac informácií na opravu a
+používateľovi zrozumiteľnú správu so správnym HTTP stavovým kódom, bez prezradenia interných detailov.
+
+V tejto kapitole sa dozviete:
+
+- aké typy chýb môžu v aplikácii vzniknúť,
+- ako framework zachytáva chyby a výnimky a ako z nich vytvorí chybovú stránku,
+- ako v akcii ohlásiť chybu so správnym HTTP stavovým kódom (napr. 404 alebo 403),
+- kedy má zmysel výnimku zachytiť a ošetriť sami,
+- ako upraviť vzhľad chybovej stránky alebo celý spôsob spracovania chýb.
 
 ## Typy chýb
 
@@ -37,10 +48,60 @@ pristupujete k premennej, ktorá nebola inicializovaná a pod.). Samotné PHP pr
 alebo upozornenie) a pokračuje v činnosti ďalej. Framework však všetky varovania a upozornenia premení na výnimku, takže sa s nimi zaobchádza rovnako ako
 s chybami (pozri nižšie). Vývojár ich tak nemôže prehliadnuť a musí ich odstrániť.
 
+## Výnimky v PHP – krátke pripomenutie
+
+Moderné PHP oznamuje väčšinu chýb pomocou __výnimiek__, podobne ako Java alebo C#. Výnimka je objekt, ktorý sa „vyhodí“ príkazom `throw` a
+okamžite preruší vykonávanie aktuálnej metódy. Výnimka potom „prebubláva“ smerom hore cez všetky volajúce metódy, kým ju niekto nezachytí blokom
+`try`/`catch`:
+
+```php
+try {
+    $result = $this->doSomething();      // ak tu vznikne výnimka...
+    $this->doSomethingElse();            // ...tento riadok sa už nevykoná
+} catch (\Exception $e) {
+    // ...a pokračuje sa tu, v $e je objekt výnimky
+    $message = $e->getMessage();
+}
+```
+
+Všetky výnimky a chyby v PHP implementujú rozhranie `Throwable`. Delia sa na dve vetvy: `Exception` (výnimky, ktoré vyhadzuje aplikácia alebo
+knižnice, napr. `PDOException` pri chybe databázy) a `Error` (chyby jazyka, napr. `TypeError` pri zlom type parametra alebo volanie neexistujúcej
+metódy). Každá výnimka nesie správu (`getMessage()`), kód (`getCode()`), súbor a riadok, kde vznikla (`getFile()`, `getLine()`), zásobník volaní
+(`getTraceAsString()`) a prípadne aj pôvodnú výnimku, z ktorej vznikla (`getPrevious()`).
+
 ## Ošetrovanie chýb vo frameworku
 
 Framework chyby ošetruje podobne ako PHP. Výnimku, ktorú PHP vyhodí, framework zachytí, pridá detailné informácie a všetko vypíše. Použije na to pohľad
 `error.view.php` z adresára `App/Views/_Error`. Týka sa to všetkých chýb, ktoré v aplikácii nastanú, vrátane varovaní a upozornení PHP.
+
+### Čo sa deje pod kapotou
+
+Celé spracovanie žiadosti v metóde `App::run()` je obalené jedným veľkým blokom `try`/`catch`, ktorý zachytí ľubovoľný `Throwable`. Ak kdekoľvek
+v kontroléri, modeli alebo pohľade vznikne výnimka, framework:
+
+1. zahodí všetok výstup, ktorý sa dovtedy vygeneroval (napr. polovicu vykresleného pohľadu),
+2. ak výnimka nie je typu `HttpException`, zabalí ju do `HttpException` so stavovým kódom __500__ (pôvodná výnimka je dostupná cez `getPrevious()`),
+3. vytvorí obsluhu chýb, ktorej triedu určuje konštanta `ERROR_HANDLER_CLASS` v konfigurácii (štandardne `Framework\Core\ErrorHandler`),
+4. obsluha vráti odpoveď – HTML stránku z pohľadu `_Error/error`, alebo JSON – so stavovým kódom podľa výnimky a framework ju odošle.
+
+```mermaid
+sequenceDiagram
+    participant P as Prehliadač
+    participant A as App::run()
+    participant C as Kontrolér
+    participant E as ErrorHandler
+    P->>A: HTTP žiadosť
+    A->>C: zavolanie akcie
+    C-->>A: výnimka (napr. HttpException 404)
+    A->>E: handleError(app, HttpException)
+    E-->>A: ViewResponse (_Error/error) alebo JsonResponse
+    A-->>P: chybová stránka so stavovým kódom (404, 500...)
+```
+
+Okrem výnimiek framework zachytáva aj klasické chyby PHP. Pri štarte zaregistruje vlastnú obsluhu chýb (funkcia `set_error_handler()`), ktorá
+každé varovanie alebo upozornenie premení na výnimku `ErrorException`. Výnimkou sú chyby potlačené operátorom `@` a chyby, ktoré vylučuje
+nastavenie `error_reporting`. Pre fatálne chyby, ktoré sa zachytiť nedajú (napr. vyčerpanie pamäte), zaregistruje funkciu, ktorá sa spustí pri
+ukončení skriptu (`register_shutdown_function()`), a aj z nich vytvorí chybovú stránku 500.
 
 > __Poznámka:__ Ak klient v žiadosti uvedie hlavičku `Accept: application/json` (napr. pri volaní z JavaScriptu), framework chybu nevráti ako HTML stránku,
 > ale ako JSON objekt s atribútmi `code`, `status` a (ak sú detaily povolené) `stack`.
@@ -107,9 +168,111 @@ JSON sa text vráti v atribúte `status`.
 > stavových kódov](https://developer.mozilla.org/en-US/docs/Web/HTTP/Status) je dostupný na internete. Keďže ide zväčša o chybnú žiadosť od používateľa,
 > odporúčame sa zamerať na chyby 4XX.
 
+Najčastejšie stavové kódy, ktoré budete v akciách používať:
+
+| Kód | Názov | Kedy ho použiť |
+|-----|-------|----------------|
+| `400` | _Bad Request_ | Žiadosť je nezmyselná, napr. chýba povinný parameter alebo má nesprávny formát. |
+| `403` | _Forbidden_ | Používateľ je prihlásený, ale na danú operáciu nemá právo (napr. úprava cudzieho príspevku). |
+| `404` | _Not Found_ | Požadovaný záznam neexistuje. |
+| `405` | _Method Not Allowed_ | Akcia bola zavolaná nesprávnou HTTP metódou (napr. GET namiesto POST). |
+| `500` | _Internal Server Error_ | Chyba na strane servera. Tento kód framework použije automaticky pre všetky nezachytené výnimky. |
+
+> __Poznámka:__ Ak metóda `authorize()` kontroléra akciu nepovolí, framework sám rozhodne, čo urobí. Neprihláseného používateľa presmeruje na
+> prihlasovaciu stránku (konštanta `LOGIN_URL`), prihlásenému vráti chybu _403 - Forbidden_. Pozri [Autorizácia](26-Autorizácia).
+
+### Kedy výnimku zachytiť sami
+
+Väčšinu výnimiek nemusíte zachytávať – framework ich zachytí a zobrazí za vás. Blok `try`/`catch` má zmysel použiť len vtedy, ak viete na chybu
+__rozumne zareagovať__, napr. zobraziť používateľovi zrozumiteľnú správu vo formulári namiesto chybovej stránky. Typickým príkladom je porušenie
+unikátneho indexu v databáze (napr. registrácia s e-mailom, ktorý už niekto používa). Model pri chybe dopytu vyhodí výnimku `Exception`, ktorá
+v sebe nesie pôvodnú `PDOException`. Tá má pri porušení integritného obmedzenia kód SQLSTATE `23000`:
+
+```php
+try {
+    $user->save();
+} catch (\Exception $e) {
+    $pdoException = $e->getPrevious();
+    if ($pdoException instanceof \PDOException && $pdoException->getCode() === '23000') {
+        $errors[] = 'Používateľ s týmto e-mailom už existuje.';
+        return $this->html(['user' => $user, 'errors' => $errors], 'form');
+    }
+    throw $e; // iné chyby nevieme ošetriť, necháme ich na framework
+}
+```
+
+Všimnite si posledný riadok: výnimky, ktoré neviete ošetriť, __vyhoďte znova__. Ak by ste ich „zjedli“ prázdnym blokom `catch`, aplikácia by
+sa tvárila, že je všetko v poriadku, a chybu by ste hľadali veľmi ťažko.
+
+> __Tip:__ Lepšie ako zachytávať výnimku je často chybe predísť. V uvedenom príklade môžete ešte pred uložením overiť, či používateľ s daným
+> e-mailom existuje, a ohlásiť to ako bežnú chybu validácie. Unikátny index v databáze potom slúži ako poistka.
+
 ### Úprava spôsobu zobrazovania chýb
 
 Ak vám nevyhovuje, akým spôsobom sa chyby zobrazujú, môžete si vytvoriť vlastný pohľad pre zobrazenie chýb. Stačí prepísať pohľad `App/Views/_Error/error.view.php` podľa vašich predstáv.
 
 Ak potrebujete zmeniť aj samotný spôsob spracovania chýb (napr. chyby zapisovať do logu), vytvorte vlastnú triedu, ktorá implementuje rozhranie
 `Framework\Core\IHandleError` (vzorom môže byť trieda `Framework\Core\ErrorHandler`), a nastavte ju v konfigurácii v konštante `ERROR_HANDLER_CLASS`.
+
+Rozhranie obsahuje jedinú metódu `handleError(App $app, HttpException $exception): Response`. Dostane výnimku (vždy typu `HttpException`,
+pôvodná výnimka je v `getPrevious()`) a musí vrátiť odpoveď, ktorú framework odošle. Jednoduchá obsluha, ktorá chyby 500 zapíše do logu a ich
+zobrazenie prenechá štandardnej obsluhe, môže vyzerať takto:
+
+```php
+<?php
+
+namespace App\Core;
+
+use Framework\Core\App;
+use Framework\Core\ErrorHandler;
+use Framework\Http\HttpException;
+use Framework\Http\Responses\Response;
+
+class LoggingErrorHandler extends ErrorHandler
+{
+    public function handleError(App $app, HttpException $exception): Response
+    {
+        if ($exception->getCode() >= 500) {
+            $cause = $exception->getPrevious() ?? $exception;
+            error_log($cause->getMessage() . ' in ' . $cause->getFile() . ':' . $cause->getLine());
+        }
+        return parent::handleError($app, $exception);
+    }
+}
+```
+
+V konfigurácii potom nastavte `public const ERROR_HANDLER_CLASS = \App\Core\LoggingErrorHandler::class;`. Kde nájdete log web servera, sa
+dozviete v článku [Ladenie aplikácie](24-Ladenie-aplikácie).
+
+## Časté chyby
+
+- __Zapnuté detaily chýb na produkčnom serveri.__ Výpis súborov, riadkov a zásobníka volaní pomáha útočníkovi spoznať aplikáciu. Pred nasadením
+  nastavte `SHOW_EXCEPTION_DETAILS` na `false`.
+- __Prázdny blok `catch`.__ Zachytená a ignorovaná výnimka skryje chybu. Výnimku buď skutočne ošetrite, alebo ju vyhoďte znova.
+- __Zachytávanie všetkého.__ Blok `try`/`catch` okolo celej akcie, ktorý pri akejkoľvek chybe zobrazí „Niečo sa pokazilo“, vám zoberie všetky
+  informácie potrebné na opravu. Framework to robí lepšie.
+- __Nesprávny stavový kód.__ Ak záznam neexistuje, nevracajte prázdnu stránku so stavom 200, ani chybu 500. Použite `HttpException(404)`.
+- __Ukončenie skriptu príkazom `die()` alebo `exit`.__ Obídete tým framework – neodošle sa odpoveď, nespracujú sa chyby a nevypíšu sa ladiace
+  informácie. Namiesto toho vyhoďte výnimku.
+- __Ignorovanie pôvodnej výnimky.__ Pri chybe 500 je skutočná príčina často až v pôvodnej výnimke (napr. `PDOException` s popisom chyby SQL), ktorú
+  framework vypíše pod hlavnou chybou. Čítajte celý výpis.
+
+## Zhrnutie
+
+- Chyby môžu byť vývojové, behové a logické. Varovania a upozornenia PHP framework premení na výnimky.
+- Framework zachytí každú nezachytenú výnimku, zabalí ju do `HttpException` (štandardne s kódom 500) a zobrazí chybovú stránku alebo JSON.
+- Chybu spôsobenú používateľom ohláste príkazom `throw new HttpException(kód, 'správa')` so správnym stavovým kódom (404, 403, 405...).
+- Výnimku zachytávajte sami len vtedy, ak na ňu viete rozumne zareagovať. Ostatné nechajte frameworku.
+- Detaily chýb zapína a vypína konštanta `SHOW_EXCEPTION_DETAILS`, vzhľad chybovej stránky určuje pohľad `App/Views/_Error/error.view.php`.
+
+## Otázky a úlohy na precvičenie
+
+1. Zadajte do prehliadača adresu s neexistujúcim kontrolérom a potom s neexistujúcou akciou. Aký stavový kód vráti server? Overte ho
+   v záložke _Network_ vývojárskych nástrojov.
+2. Upravte akciu, ktorá zobrazuje detail príspevku, tak, aby pri neexistujúcom `id` vrátila chybu 404 s textom „Príspevok neexistuje“.
+3. Vypnite v konfigurácii `SHOW_EXCEPTION_DETAILS` a porovnajte, čo uvidí používateľ pri chybe 404 a pri chybe 500.
+4. Upravte pohľad `App/Views/_Error/error.view.php` tak, aby chybová stránka používala rozloženie a štýly vašej aplikácie a obsahovala odkaz na
+   úvodnú stránku.
+5. Pošlite žiadosť na neexistujúcu akciu s hlavičkou `Accept: application/json` (napr. pomocou `curl -H "Accept: application/json" ...`).
+   Ako vyzerá odpoveď?
+6. Vysvetlite rozdiel medzi chybou 403 a presmerovaním na prihlasovaciu stránku. Kedy framework použije ktorú možnosť?

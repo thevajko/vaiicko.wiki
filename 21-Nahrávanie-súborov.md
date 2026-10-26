@@ -4,6 +4,51 @@ Aplikácia často potrebuje, aby používateľ mohol nahrať súbor, napr. obrá
 `Framework\Http\UploadedFile` a konfiguračné konštanty `UPLOAD_DIR` a `UPLOAD_URL`. Príklad nadväzuje na článok [Spracovanie formulárov](20-Spracovanie-formulárov)
 a pridáva k príspevku obrázok.
 
+Nahrávanie súborov vyzerá na prvý pohľad ako obyčajné pole formulára navyše. V skutočnosti však ide o jednu z najrizikovejších častí webovej
+aplikácie: používateľ vám na server posiela ľubovoľné dáta, ktoré si aplikácia uloží na disk a často ich aj sprístupní ďalším návštevníkom. Ak
+nahrávanie ošetríte zle, útočník môže na server nahrať napr. PHP skript a potom ho spustiť.
+
+V tejto kapitole sa dozviete:
+
+- ako prehliadač posiela súbory na server a čo s nimi urobí PHP,
+- ako nahraný súbor skontrolovať a bezpečne uložiť pomocou triedy `UploadedFile`,
+- ako nahraný súbor zobraziť na stránke,
+- aké obmedzenia nahrávania platia a na aké chyby si dať pozor.
+
+## Ako sa súbor dostane na server
+
+Bežný formulár posiela údaje v tvare `názov=hodnota&názov2=hodnota2` (typ `application/x-www-form-urlencoded`). Takéto kódovanie je vhodné pre
+krátke texty, nie však pre binárne dáta, ako je obrázok. Formulár so súbormi preto používa kódovanie __`multipart/form-data`__: telo žiadosti sa
+rozdelí na samostatné časti oddelené náhodným reťazcom (_boundary_) a každá časť nesie jeden prvok formulára aj s vlastnými hlavičkami.
+Zjednodušene:
+
+```http
+POST /?c=post&a=save HTTP/1.1
+Content-Type: multipart/form-data; boundary=----WebKitFormBoundary7MA4YWxk
+
+------WebKitFormBoundary7MA4YWxk
+Content-Disposition: form-data; name="text"
+
+Môj príspevok s obrázkom
+------WebKitFormBoundary7MA4YWxk
+Content-Disposition: form-data; name="image"; filename="dovolenka.jpg"
+Content-Type: image/jpeg
+
+(binárne dáta obrázka)
+------WebKitFormBoundary7MA4YWxk--
+```
+
+Na strane servera PHP žiadosť spracuje ešte __pred__ spustením vašej aplikácie:
+
+1. Textové časti uloží do poľa `$_POST`, takže ich prečítate ako obvykle metódou `$request->post()`.
+2. Každý súbor uloží do __dočasného súboru__ (napr. `/tmp/phpA1b2C3`) a informácie o ňom (pôvodný názov, typ, veľkosť, cestu k dočasnému súboru
+   a kód chyby) zapíše do poľa `$_FILES`. Framework tieto informácie zabalí do objektu triedy `UploadedFile`.
+3. Po skončení spracovania žiadosti PHP dočasný súbor __automaticky zmaže__. Ak si ho aplikácia nepresunie na trvalé miesto (metóda `store()`),
+   súbor sa stratí.
+
+Všimnite si, že pôvodný názov súboru (`filename`) aj jeho typ (`Content-Type`) uvádza v žiadosti prehliadač. Sú to teda údaje od používateľa a
+nedá sa im veriť – presne tak, ako ostatným hodnotám z formulára.
+
 ## Príprava
 
 1. Vytvorte adresár `public/uploads`, do ktorého sa budú súbory ukladať (zodpovedá konštante `UPLOAD_DIR`). Web server musí mať právo do neho zapisovať.
@@ -123,3 +168,39 @@ URL adresu nahraného súboru vytvoríte metódou `asset()`:
   metóda `$request->post()` vráti prázdne pole.
 * Framework nepodporuje viac súborov v jednom prvku formulára (`<input type="file" name="images[]" multiple>`). Ak potrebujete nahrať viac súborov,
   použite viac prvkov s rôznymi názvami.
+
+## Časté chyby
+
+- __Chýbajúci `enctype`.__ Bez atribútu `enctype="multipart/form-data"` prehliadač pošle len názov súboru ako text a `$request->file('image')` vráti
+  `null`. Je to najčastejšia príčina toho, že „nahrávanie nefunguje“.
+- __Kontrola typu podľa prípony alebo `getType()`.__ Súbor `skript.php` premenovaný na `obrazok.jpg` prejde kontrolou prípony aj typu od
+  prehliadača. Typ vždy zisťujte z obsahu súboru funkciou `mime_content_type()`.
+- __Uloženie pod pôvodným názvom.__ Pôvodný názov môže obsahovať znaky ako `../` (zápis mimo adresára), príponu `.php` alebo jednoducho prepísať
+  súbor iného používateľa s rovnakým názvom.
+- __Chýbajúce právo na zápis.__ Ak metóda `store()` vráti `false`, web server zvyčajne nemá právo zapisovať do adresára `public/uploads`, alebo
+  adresár neexistuje.
+- __Príliš veľký súbor a „stratené“ údaje.__ Ak celá žiadosť prekročí `post_max_size`, PHP zahodí všetky údaje formulára vrátane skrytého poľa
+  `id`. Akcia `save` z nášho príkladu by si potom myslela, že ide o nový príspevok, a validácia by hlásila prázdny text. Ak sa vám to stane,
+  skontrolujte veľkosť súboru a nastavenia PHP.
+- __Zabudnuté staré súbory.__ Pri zmene obrázka alebo zmazaní záznamu zmažte aj starý súbor. Inak sa bude adresár `uploads` postupne zapĺňať
+  súbormi, na ktoré už nič neodkazuje.
+
+> __Poznámka:__ Príkaz `chmod 777` dáva právo zápisu do adresára úplne všetkým. Na lokálny vývoj v _Docker_ kontajneri to stačí, na skutočnom
+> serveri by sa však právo malo nastaviť len pre používateľa, pod ktorým beží web server.
+
+## Zhrnutie
+
+- Formulár so súbormi musí mať metódu POST a `enctype="multipart/form-data"`.
+- PHP uloží nahraný súbor do dočasného súboru, ktorý po skončení žiadosti zmaže. Aplikácia ho musí presunúť metódou `store()`.
+- Nahraný súbor získate metódou `$request->file('názov')`, ktorá vráti objekt `UploadedFile`.
+- Overte kód chyby, veľkosť a skutočný typ súboru (`mime_content_type()`). Pôvodnému názvu a typu od prehliadača neverte.
+- Súbor uložte pod náhodným názvom do `public/uploads`, do databázy uložte len jeho názov a zobrazte ho pomocou `$link->asset()`.
+
+## Otázky a úlohy na precvičenie
+
+1. Odošlite formulár s obrázkom a v záložke _Network_ vývojárskych nástrojov si pozrite hlavičku `Content-Type` žiadosti. Akú hodnotu má
+   _boundary_? Ako sa žiadosť zmení, ak z formulára odstránite atribút `enctype`?
+2. Premenujte textový súbor na `test.jpg` a skúste ho nahrať. Ktorá kontrola v akcii `save` ho zachytí?
+3. Upravte akciu `delete` tak, aby pri zmazaní príspevku zmazala aj jeho obrázok.
+4. Pridajte do formulára zaškrtávacie pole „Odstrániť obrázok“, ktoré pri úprave príspevku zmaže existujúci obrázok bez nahrania nového.
+5. Vysvetlite, prečo sa názov súboru generuje funkciou `random_bytes()` a nie napr. podľa aktuálneho času alebo identifikátora príspevku.

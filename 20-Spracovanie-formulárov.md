@@ -2,7 +2,62 @@
 
 Formuláre sú hlavným spôsobom, ako používateľ do aplikácie zadáva dáta. V tejto kapitole si ukážeme celý postup od zobrazenia formulára, cez kontrolu
 zadaných údajov, až po ich uloženie do databázy. Príklad nadväzuje na model `Post` z článku [Tvorba vlastných modelov](14-Tvorba-vlastných-modelov) a vytvára
-kompletnú správu príspevkov (zoznam, pridanie, úprava a zmazanie).
+kompletnú správu príspevkov (zoznam, pridanie, úprava a zmazanie). Takejto sade operácií sa hovorí __CRUD__ (_Create, Read, Update, Delete_) a
+s veľkou pravdepodobnosťou ju budete potrebovať aj vo svojej semestrálnej práci – pre príspevky, produkty, udalosti, recenzie a pod.
+
+V tejto kapitole sa dozviete:
+
+- ako prehliadač odosiela údaje z formulára a ako ich v akcii prečítate,
+- ako navrhnúť akcie kontroléra pre pridanie, úpravu a zmazanie záznamu,
+- prečo musíte údaje vždy kontrolovať na serveri, aj keď ich kontroluje už HTML formulár,
+- ako zobraziť chyby tak, aby používateľ neprišiel o zadané údaje,
+- na aké chyby si pri práci s formulármi dať pozor.
+
+## Ako prehliadač odosiela formulár
+
+Skôr ako sa pustíme do kódu, pripomeňme si, čo sa deje pri odoslaní formulára. Prehliadač zoberie všetky prvky formulára, ktoré majú
+__atribút `name`__, a z ich názvov a hodnôt zostaví dvojice `názov=hodnota`. Kam a ako ich pošle, určujú atribúty značky `<form>`:
+
+- `action` – URL adresa, na ktorú sa údaje pošlú (v našom prípade adresa akcie kontroléra),
+- `method` – HTTP metóda, `get` alebo `post`.
+
+Pri metóde __GET__ sa dvojice pridajú do URL adresy (napr. `?c=post&a=search&q=vaiicko`). Je to vhodné pre vyhľadávanie alebo filtrovanie, keď
+chcete, aby si používateľ mohol výsledok uložiť ako záložku. Pri metóde __POST__ sa údaje pošlú v __tele__ HTTP žiadosti a v URL adrese nie sú
+vidieť. Žiadosť po odoslaní nášho formulára s príspevkom vyzerá zjednodušene takto:
+
+```http
+POST /?c=post&a=save HTTP/1.1
+Host: localhost
+Content-Type: application/x-www-form-urlencoded
+
+id=&text=M%C3%B4j+prv%C3%BD+pr%C3%ADspevok
+```
+
+Všimnite si, že hodnoty sú zakódované (medzera je `+`, znaky s diakritikou sú zapísané ako `%C3%B4` a pod.). Dekódovanie za vás urobí PHP – do
+akcie sa už dostanú hotové reťazce. Zároveň si všimnite, že parametre `c` a `a` sú stále v URL adrese, aj keď sa formulár odosiela metódou POST.
+Smerovač frameworku ich preto nájde rovnako ako pri obyčajnom odkaze.
+
+Metódu POST používajte vždy, keď odoslanie formulára __mení dáta__ (uloženie, úprava, zmazanie, prihlásenie). Dôvody sú tri: údaje (napr. heslo)
+sa nezobrazia v adresnom riadku ani v histórii prehliadača, žiadosť POST prehliadač nezopakuje bez upozornenia a podľa špecifikácie HTTP má byť
+metóda GET „bezpečná“, teda nemá nič meniť.
+
+### Čítanie údajov v akcii
+
+Údaje z formulára získate z objektu `Request`, ktorý dostane každá akcia ako parameter:
+
+| Metóda | Význam |
+|---|---|
+| `$request->post('text')` | Hodnota z tela žiadosti POST, alebo `null`, ak taký parameter neprišiel. |
+| `$request->get('q')` | Hodnota z URL adresy (GET parameter), alebo `null`. |
+| `$request->value('id')` | Hodnota z POST, a ak tam nie je, tak z GET. Hodí sa, ak môže parameter prísť oboma spôsobmi. |
+| `$request->hasValue('id')` | Zistí, či parameter prišiel (v POST alebo GET). |
+| `$request->post()` | Bez parametra vráti pole všetkých POST parametrov. |
+| `$request->isPost()` | Zistí, či žiadosť prišla metódou POST. |
+
+Prehľad všetkých metód nájdete v článku [Prehľad tried Request a Response](30-Prehľad-tried-Request-a-Response).
+
+> __Pozor!__ Všetky hodnoty z formulára sú __reťazce__ (alebo polia, pozri nižšie), aj keď do poľa používateľ písal číslo. Ak potrebujete číslo,
+> hodnotu pretypujte (`(int)$request->post('id')`) alebo overte funkciou `filter_var()`. Prázdne textové pole pošle prázdny reťazec `''`, nie `null`.
 
 ## Postup spracovania formulára
 
@@ -13,7 +68,25 @@ kompletnú správu príspevkov (zoznam, pridanie, úprava a zmazanie).
 5. Ak sú údaje v poriadku, akcia ich uloží do databázy a __presmeruje__ používateľa na inú stránku (napr. zoznam príspevkov).
 
 Posledný krok je dôležitý. Ak by akcia `save` po uložení priamo zobrazila pohľad, používateľ by obnovením stránky (F5) formulár odoslal znova a záznam
-by sa uložil dvakrát. Tento postup sa nazýva _Post/Redirect/Get_.
+by sa uložil dvakrát. Tento postup sa nazýva _Post/Redirect/Get_ a podrobne je vysvetlený v článku [Presmerovanie akcie](10-Presmerovanie-akcie).
+
+Celý tok žiadostí pri úspešnom aj neúspešnom odoslaní formulára zobrazuje nasledujúci diagram:
+
+```mermaid
+sequenceDiagram
+    participant P as Prehliadač
+    participant S as PostController
+    participant D as Databáza
+    P->>S: GET ?c=post&a=add
+    S-->>P: 200 OK (prázdny formulár)
+    P->>S: POST ?c=post&a=save (text je prázdny)
+    S-->>P: 200 OK (validácia zlyhala: formulár s chybou)
+    P->>S: POST ?c=post&a=save (text je vyplnený)
+    S->>D: validácia OK, INSERT príspevku
+    S-->>P: presmerovanie, Location: ?c=post&a=index
+    P->>S: GET ?c=post&a=index
+    S-->>P: 200 OK (zoznam príspevkov)
+```
 
 ## Kontrolér
 
@@ -190,7 +263,13 @@ document.addEventListener('submit', (event) => {
 ## Validácia
 
 Atribúty HTML formulára, ako `required`, `maxlength` alebo `type="email"`, zlepšujú pohodlie používateľa, ale __nenahrádzajú__ kontrolu na serveri.
-Používateľ ich môže v prehliadači jednoducho obísť a poslať ľubovoľné dáta. Preto musí kontrolér vždy skontrolovať všetky údaje sám. Užitočné PHP funkcie:
+Používateľ ich môže v prehliadači jednoducho obísť a poslať ľubovoľné dáta. Stačí vo vývojárskych nástrojoch (F12) zmazať atribút `required`,
+alebo žiadosť poslať úplne bez prehliadača, napr. nástrojom `curl` či _Postman_. Server nemá ako zistiť, či údaje prišli z vášho formulára.
+Platí preto zásada: __všetko, čo prichádza od používateľa, je nedôveryhodné__. Kontrola v prehliadači slúži na pohodlie (okamžitá spätná väzba),
+kontrola na serveri na bezpečnosť a správnosť dát.
+
+Kontrolér musí vždy skontrolovať všetky údaje sám. V našom príklade to robí pomocná metóda `validate()`, ktorá vráti pole chybových hlásení.
+Prázdne pole znamená, že je všetko v poriadku. Užitočné PHP funkcie:
 
 | Kontrola | Príklad |
 |---|---|
@@ -216,3 +295,41 @@ Používateľ ich môže v prehliadači jednoducho obísť a poslať ľubovoľn�
 
 Po presmerovaní sa často zobrazuje krátka správa, napr. „Príspevok bol uložený“. Keďže presmerovanie je nová žiadosť, správu je potrebné preniesť cez
 _session_. Postup je popísaný v článku [Session a cookies](22-Session-a-cookies).
+
+## Časté chyby
+
+- __Chýbajúci atribút `name`.__ Prvok formulára bez atribútu `name` prehliadač neodošle. Atribút `id` slúži len na prepojenie s `<label>` a na
+  prácu s JavaScriptom, na server sa neposiela. Ak `$request->post('text')` vracia `null`, skontrolujte najskôr práve toto.
+- __Kontrola len v HTML.__ Atribúty `required` či `maxlength` sa dajú obísť. Bez kontroly v kontroléri sa do databázy dostanú aj neplatné údaje.
+- __Výpis hodnôt bez funkcie `e()`.__ Text s úvodzovkami alebo znakom `<` pokazí formulár a umožní útok XSS (pozri [Bezpečnosť](27-Bezpečnosť)).
+- __Zobrazenie stránky priamo po uložení.__ Bez presmerovania sa po stlačení F5 záznam uloží znova. Po úspešnom uložení vždy presmerujte.
+- __Presmerovanie pri chybe.__ Naopak, ak validácia zlyhá, nepresmerúvajte, ale zobrazte formulár znova aj so zadanými údajmi. Inak používateľ
+  príde o všetko, čo napísal.
+- __Zmazanie odkazom.__ Akcia, ktorá maže alebo ukladá, musí overiť `$request->isPost()`. Inak ju môže spustiť ktorýkoľvek odkaz, aj z cudzej
+  stránky.
+- __Dôvera v skryté pole `id`.__ Skryté pole môže používateľ zmeniť rovnako ako ktorékoľvek iné. Pri úprave záznamu preto overte, či záznam
+  existuje (metóda `getPostOr404()`) a ak má aplikácia používateľov, aj to, či ho daný používateľ smie meniť (pozri [Autorizácia](26-Autorizácia)).
+- __Neočakávaný typ hodnoty.__ Útočník môže namiesto `text=...` poslať `text[]=...` a `$request->post('text')` potom vráti pole. Pretypovanie poľa
+  na reťazec `(string)` vyvolá varovanie PHP, ktoré framework premení na chybu 500. Pri citlivých vstupoch preto typ overte, napr. `is_string()`.
+
+> __Poznámka:__ Framework neobsahuje ochranu proti útoku _CSRF_ (podvrhnutie žiadosti z cudzej stránky). Ako ju jednoducho doplniť pomocou
+> náhodného tokenu v skrytom poli formulára, je popísané v článku [Bezpečnosť](27-Bezpečnosť).
+
+## Zhrnutie
+
+- Prehliadač odošle len prvky formulára s atribútom `name`. V akcii ich prečítate metódami `$request->post()`, `get()` alebo `value()`.
+- Formuláre, ktoré menia dáta, odosielajte metódou POST a v akcii to overte metódou `$request->isPost()`.
+- Údaje vždy kontrolujte na serveri. Ak nie sú v poriadku, zobrazte formulár znova s chybami a so zadanými hodnotami.
+- Po úspešnom uložení presmerujte používateľa (vzor Post/Redirect/Get).
+- Pridanie aj úpravu záznamu môže obsluhovať jeden pohľad a jedna akcia `save`, ktorá ich rozlíši podľa skrytého poľa `id`.
+- Hodnoty vypisované do formulára vždy ošetrite funkciou `e()`.
+
+## Otázky a úlohy na precvičenie
+
+1. Otvorte vývojárske nástroje prehliadača (F12), záložku _Network_, a odošlite formulár s príspevkom. Nájdite v žiadosti odoslané údaje
+   (záložka _Payload_ alebo _Request_). Ako sa zmení žiadosť, ak v pohľade zmeníte `method="post"` na `method="get"`?
+2. Zmažte vo vývojárskych nástrojoch z prvku `<textarea>` atribút `required` a odošlite prázdny formulár. Zachytí chybu server?
+3. Pridajte do modelu `Post` a do formulára položku `title` (nadpis), ktorá je povinná a môže mať najviac 100 znakov. Doplňte validáciu.
+4. Doplňte do formulára zaškrtávacie pole „Zverejniť“ a ukladajte jeho stav do stĺpca `published` (hodnota 0 alebo 1).
+5. Vysvetlite, prečo akcia `delete` nemôže byť zavolaná obyčajným odkazom `<a href="...">`. Čo všetko by mohlo takýto odkaz „omylom“ otvoriť?
+6. Prečo sa po neúspešnej validácii nepoužíva presmerovanie? Čo by sa stalo s údajmi, ktoré používateľ do formulára napísal?
