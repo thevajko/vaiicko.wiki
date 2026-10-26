@@ -239,6 +239,7 @@ class PostApiController extends BaseController
         $this->requireMethod($request, 'PUT');
         $this->requireLogin();
         $post = $this->getPostOr404($request);
+        $this->requireOwner($post);
         $this->fillFromJson($post, $request);
         $post->save();
         return $this->json($post);
@@ -249,7 +250,9 @@ class PostApiController extends BaseController
     {
         $this->requireMethod($request, 'DELETE');
         $this->requireLogin();
-        $this->getPostOr404($request)->delete();
+        $post = $this->getPostOr404($request);
+        $this->requireOwner($post);
+        $post->delete();
         return new EmptyResponse();
     }
 
@@ -264,6 +267,14 @@ class PostApiController extends BaseController
     {
         if (!$this->user->isLoggedIn()) {
             throw new HttpException(401);
+        }
+    }
+
+    private function requireOwner(Post $post): void
+    {
+        // upravovať a mazať môže len vlastník príspevku (pozri kapitolu Autorizácia)
+        if ($post->getUserId() !== $this->user->getId()) {
+            throw new HttpException(403);
         }
     }
 
@@ -294,7 +305,8 @@ class PostApiController extends BaseController
 
 Všimnite si, ako je kód štruktúrovaný:
 
-- Každá akcia je krátka a čitateľná, opakujúce sa kontroly sú v privátnych metódach (`requireMethod()`, `requireLogin()`, `getPostOr404()`).
+- Každá akcia je krátka a čitateľná, opakujúce sa kontroly sú v privátnych metódach (`requireMethod()`, `requireLogin()`, `requireOwner()`,
+  `getPostOr404()`).
   Privátne metódy nie je možné zavolať ako akciu z URL adresy.
 - Chyby sa neriešia vracaním odpovede, ale __vyhodením výnimky__ `HttpException`. Vykonávanie akcie sa okamžite preruší a framework z výnimky
   vytvorí JSON odpoveď so správnym stavovým kódom. Kód akcie sa tak nemusí zaoberať chybovými vetvami.
@@ -307,9 +319,11 @@ Všimnite si, ako je kód štruktúrovaný:
 > a klient (JavaScript) dostane namiesto JSON odpovede HTML stránku. Preto je v príklade metóda `authorize()` ponechaná predvolená (povolí všetko)
 > a prihlásenie sa kontroluje priamo v akciách, ktoré pri neprihlásenom používateľovi vrátia chybu _401_.
 
-> __Poznámka:__ Kontrola vlastníka záznamu (pozri [Autorizácia](26-Autorizácia)) platí pre API rovnako ako pre bežné akcie. V akciách `update`
-> a `delete` by ste v reálnej aplikácii po načítaní príspevku overili aj to, či patrí prihlásenému používateľovi, a inak vyhodili
-> `HttpException(403)`.
+> __Poznámka:__ Kontrola vlastníka záznamu (pozri [Autorizácia](26-Autorizácia)) platí pre API rovnako ako pre bežné akcie. Akcie `update`
+> a `delete` preto po načítaní príspevku zavolajú `requireOwner()`, ktorá porovná `userId` príspevku s identifikátorom prihláseného
+> používateľa a pri cudzom príspevku vyhodí `HttpException(403)`. Poradie kontrol je dôležité: najskôr _401_ (nie je prihlásený),
+> potom _404_ (príspevok neexistuje) a až potom _403_ (príspevok patrí niekomu inému). Bez tejto kontroly by stačilo v požiadavke zmeniť
+> `id` a upraviť alebo zmazať ľubovoľný cudzí príspevok.
 
 ## Testovanie API
 
@@ -365,6 +379,7 @@ Ako takéto API volať z JavaScriptu, je popísané v článku [JavaScript a AJA
 2. Vytvorte kontrolér `PostApiController` podľa príkladu a otestujte všetky jeho akcie z konzoly prehliadača. Pri každej si v záložke _Network_
    overte stavový kód odpovede.
 3. Čo vráti akcia `delete`, ak ju zavoláte metódou `GET` (napr. otvorením adresy v prehliadači)? Prečo je to tak správne?
-4. Doplňte do akcií `update` a `delete` kontrolu, že príspevok patrí prihlásenému používateľovi, inak vráťte chybu _403_.
+4. Upravte metódu `requireOwner()` tak, aby príspevok mohol upraviť alebo zmazať aj používateľ s rolou `admin` (pozri
+   [Autorizácia](26-Autorizácia)). Overte, že bežný používateľ pri cudzom príspevku stále dostane chybu _403_.
 5. Pošlite na akciu `create` neplatný JSON (napr. `{text: "bez úvodzoviek"}`) a prázdny text. Aké stavové kódy dostanete?
 6. Prekryte v modeli `User` metódu `jsonSerialize()` tak, aby sa do JSON nedostal hash hesla, a overte to.
