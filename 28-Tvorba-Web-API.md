@@ -70,11 +70,9 @@ okrem interných atribútov frameworku `$_dbId` a `$_resultSet`) vytvorí JSON r
 alebo `public`.
 
 ```php
-  $message = new Message();
-  $message->setMessage('Ahoj');
-  $message->setAuthor('Patrik');
+  $post = Post::getOne(5);   // príspevok s atribútmi id, text a userId
 
-  return $this->json($message);
+  return $this->json($post); // {"id":5,"text":"Ahoj","userId":2}
 ```
 
 > __Poznámka:__ Ak Vám tento spôsob vytvorenia JSON nevyhovuje (napr. niektoré atribúty chcete vynechať, alebo iné doplniť), môžete si vo svojom modeli
@@ -230,6 +228,7 @@ class PostApiController extends BaseController
         $this->requireLogin();
         $post = new Post();
         $this->fillFromJson($post, $request);
+        $post->setUserId($this->user->getId()); // vlastník je prihlásený používateľ
         $post->save();
         return $this->json($post)->setStatusCode(201);
     }
@@ -300,8 +299,9 @@ Všimnite si, ako je kód štruktúrovaný:
 - Chyby sa neriešia vracaním odpovede, ale __vyhodením výnimky__ `HttpException`. Vykonávanie akcie sa okamžite preruší a framework z výnimky
   vytvorí JSON odpoveď so správnym stavovým kódom. Kód akcie sa tak nemusí zaoberať chybovými vetvami.
 - Pri vytvorení záznamu sa vráti nový objekt aj s pridelením `id` a kódom _201_, takže klient hneď vie, pod akým identifikátorom bol záznam uložený.
-- V metóde `fillFromJson()` sa nastavuje len atribút `text`. Ostatné atribúty (napr. autor) by sa mali nastaviť v kontroléri z prihláseného
-  používateľa, nie z dát od klienta (pozri [Bezpečnosť](27-Bezpečnosť)).
+- V metóde `fillFromJson()` sa nastavuje len atribút `text`. Vlastníka príspevku (`userId`) nastaví akcia `create` z prihláseného
+  používateľa, nikdy nie z dát od klienta, inak by mohol ktokoľvek vytvoriť príspevok v mene iného používateľa (pozri
+  [Bezpečnosť](27-Bezpečnosť)).
 
 > __Pozor!__ Ak v API kontroléri v metóde `authorize()` vrátite `false`, framework neprihláseného používateľa presmeruje na prihlasovaciu stránku
 > a klient (JavaScript) dostane namiesto JSON odpovede HTML stránku. Preto je v príklade metóda `authorize()` ponechaná predvolená (povolí všetko)
