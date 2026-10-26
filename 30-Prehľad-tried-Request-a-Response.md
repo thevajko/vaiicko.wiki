@@ -1,7 +1,44 @@
 # Prehľad tried Request a Response
 
 Táto kapitola slúži ako prehľad metód, ktoré budete pri práci s frameworkom používať najčastejšie. Podrobný popis nájdete v PHPDoc komentároch
-zdrojových kódov frameworku.
+zdrojových kódov frameworku. Nemusíte ju čítať od začiatku do konca – vráťte sa k nej vždy, keď si nebudete istí názvom metódy alebo tým, čo
+presne vracia.
+
+## Žiadosť a odpoveď v HTTP
+
+Celá komunikácia medzi prehliadačom a serverom prebieha podľa jednoduchého modelu: klient pošle __žiadosť__ (angl. _request_) a server na ňu
+vráti __odpoveď__ (angl. _response_). Framework Vaííčko tento model kopíruje aj vo svojom návrhu: každá akcia kontroléra dostane žiadosť ako
+objekt triedy `Request` a vráti odpoveď ako objekt triedy `Response`. Akcia je teda vlastne funkcia _žiadosť → odpoveď_.
+
+Pozrite sa, ako vyzerá skutočná HTTP žiadosť pri odoslaní formulára a ktorými metódami sa k jej častiam dostanete:
+
+```http
+POST /?c=post&a=save&id=5 HTTP/1.1
+Host: localhost
+Content-Type: application/x-www-form-urlencoded
+Accept: text/html
+Cookie: PHPSESSID=k3j9f0a1...
+
+text=Ahoj+svet
+```
+
+| Časť žiadosti | Príklad | Metóda triedy `Request` |
+|---|---|---|
+| HTTP metóda | `POST` | `isPost()`, `isGet()`, `server('REQUEST_METHOD')` |
+| Parametre v URL adrese | `c=post`, `a=save`, `id=5` | `get('id')`, `value('id')` |
+| Telo žiadosti (formulár) | `text=Ahoj svet` | `post('text')`, `value('text')` |
+| Telo žiadosti (JSON) | `{"text": "Ahoj svet"}` | `json()` |
+| Hlavičky | `Accept: text/html` | `server('HTTP_ACCEPT')`, `wantsJson()`, `isJson()` |
+| Cookies | `PHPSESSID=...` | `cookie('PHPSESSID')` |
+
+Odpoveď má rovnakú štruktúru – stavový kód, hlavičky a telo. Rôzne triedy odpovedí sa líšia práve tým, čo do hlavičiek a tela zapíšu: `ViewResponse`
+pošle HTML, `JsonResponse` dáta vo formáte JSON s hlavičkou `Content-Type: application/json`, `RedirectResponse` hlavičku `Location`
+a `EmptyResponse` len stavový kód.
+
+> __Prečo nepoužívať priamo `$_GET` a `$_POST`?__ Trieda `Request` údaje z týchto polí len prevezme, no prístup cez jej metódy má výhody: pri
+> neexistujúcom kľúči dostanete `null` namiesto varovania PHP, kód je čitateľnejší (`$request->post('text')`) a akcia dostane všetky vstupy
+> pekne na jednom mieste ako parameter. Podobne odpovede: namiesto volaní `echo`, `header()` a `http_response_code()` roztrúsených v kóde
+> akcia vráti jeden objekt, ktorý framework odošle až na konci.
 
 ## Request
 
@@ -32,6 +69,17 @@ Inštanciu triedy `Framework\Http\Request` dostane každá akcia kontroléra ako
 | `isAjax()` | žiadosť obsahuje hlavičku `X-Requested-With: XMLHttpRequest` (posiela ju napr. knižnica jQuery, funkcia `fetch()` nie). |
 
 Zistenie inej HTTP metódy (PUT, DELETE, ...): `$request->server('REQUEST_METHOD') === 'DELETE'`.
+
+> __Kedy `value()` a kedy `get()` / `post()`?__ Metóda `value()` je pohodlná, keď vám nezáleží na tom, odkiaľ hodnota prišla (napr. `id`, ktoré
+> môže byť v odkaze aj v skrytom poli formulára). Ak však akcia mení dáta, je presnejšie čítať ich metódou `post()` – hodnota z URL adresy
+> sa potom omylom nepoužije. Ak parameter s rovnakým názvom existuje v POST aj v GET, `value()` vráti hodnotu z POST.
+
+> __Pozor!__ Metódy `isJson()` a `wantsJson()` porovnávajú hlavičku s hodnotou `application/json` presne. Hlavička
+> `Content-Type: application/json; charset=utf-8` alebo `Accept: application/json, text/plain` preto podmienku nesplní.
+
+> __Pozor!__ Všetky hodnoty z `get()`, `post()` a `value()` sú reťazce (alebo `null`, prípadne pole pri názvoch parametrov typu `tags[]`).
+> Číselné identifikátory preto pretypujte, napr. `(int)$request->value('id')`, a textové vstupy pred uložením overte (pozri
+> [Spracovanie formulárov](20-Spracovanie-formulárov)).
 
 ## Response
 

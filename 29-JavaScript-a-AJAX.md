@@ -3,6 +3,55 @@
 Pomocou JavaScriptu môže stránka komunikovať so serverom bez toho, aby sa celá znova načítala (tento prístup sa nazýva _AJAX_). Serverová časť je
 popísaná v článku [Tvorba Web API](28-Tvorba-Web-API), táto kapitola sa venuje strane klienta.
 
+Z bežného používania webu poznáte množstvo príkladov: „lajk“ pod príspevkom sa započíta bez toho, aby stránka „preblikla“, vyhľadávanie ponúka
+návrhy už počas písania, nové správy v chate sa objavia samy. Pri klasickom prístupe by každá takáto akcia znamenala odoslanie formulára alebo
+kliknutie na odkaz a načítanie celej novej stránky zo servera – vrátane hlavičky, menu a pätičky, ktoré sa vôbec nezmenili.
+
+V tejto kapitole sa dozviete:
+
+- ako sa líši klasické načítanie stránky od AJAX žiadosti,
+- kam vo Vaííčku umiestniť JavaScript a ako mu odovzdať URL adresy akcií,
+- ako funkciou `fetch()` načítať dáta zo servera a odoslať mu dáta vo formáte JSON alebo celý formulár,
+- ako dáta bezpečne zobraziť na stránke a ako riešiť prihlásenie a chyby.
+
+## Princíp AJAX
+
+Názov _AJAX_ pochádza zo slov _Asynchronous JavaScript and XML_. Dnes sa namiesto XML takmer výhradne používa JSON a namiesto staršieho objektu
+`XMLHttpRequest` funkcia `fetch()`, ale pomenovanie zostalo. Podstatné sú dve slová:
+
+- __JavaScript__ – žiadosť na server neodosiela prehliadač sám (kliknutím na odkaz), ale skript na stránke.
+- __Asynchrónny__ – skript po odoslaní žiadosti nečaká „zamrznutý“ na odpoveď. Stránka ďalej reaguje na používateľa a keď odpoveď príde,
+  zavolá sa kód, ktorý ju spracuje.
+
+Odpoveď servera prehliadač nezobrazí ako novú stránku, ale odovzdá ju skriptu. Ten z nej zvyčajne vyberie dáta a upraví len príslušnú časť
+stránky (DOM):
+
+```mermaid
+sequenceDiagram
+    participant U as Používateľ
+    participant J as JavaScript na stránke
+    participant S as Server (Vaííčko)
+    U->>J: klikne na tlačidlo „Načítať príspevky“
+    J->>S: fetch: GET ?c=postApi, Accept: application/json
+    S-->>J: 200 OK, [{"id": 1, "text": "..."}, ...]
+    J-->>U: vloží príspevky do stránky (bez jej znovunačítania)
+```
+
+Celá stránka sa načíta len raz, pri ďalšej komunikácii sa prenášajú iba dáta. Aplikácia je preto rýchlejšia a pre používateľa príjemnejšia.
+Daňou je, že časť logiky (vykreslenie dát, obsluha chýb) sa presúva do JavaScriptu.
+
+### Krátko o async a await
+
+Funkcia `fetch()` nevracia odpoveď priamo, ale objekt `Promise` – „prísľub“, že výsledok bude k dispozícii neskôr. Najprehľadnejšie sa s ním
+pracuje pomocou kľúčových slov `async` a `await`:
+
+- `await` pred výrazom počká na splnenie prísľubu a vráti jeho výsledok. Počas čakania prehliadač môže robiť iné veci (stránka nezamrzne).
+- `await` je možné použiť len vo funkcii označenej `async`. Takáto funkcia sama vracia `Promise`.
+- Ak prísľub skončí chybou (napr. server je nedostupný), `await` vyhodí výnimku, ktorú zachytíte blokom `try`/`catch`.
+
+V príkladoch nižšie sa `await` používa dvakrát: raz pri čakaní na odpoveď servera (`await fetch(...)`) a druhýkrát pri čítaní a dekódovaní
+jej tela (`await response.json()`), pretože aj telo odpovede môže prichádzať postupne.
+
 ## Kam umiestniť JavaScript a CSS
 
 Statické súbory patria do adresára `public`: JavaScript do `public/js`, štýly do `public/css`. Obe rozloženia frameworku už načítavajú súbory
@@ -62,6 +111,10 @@ async function loadPosts(url) {
 
 > __Pozor!__ Hlavičku `Accept` nastavte presne na hodnotu `application/json`. Podľa nej framework spozná, že klient chce prípadnú chybu dostať vo formáte
 > JSON, a nie ako HTML stránku.
+
+Všimnite si kontrolu `response.ok`. Funkcia `fetch()` vyhodí výnimku len vtedy, keď sa žiadosť vôbec nepodarí odoslať (napr. server nebeží).
+Odpoveď so stavovým kódom 404 alebo 500 je pre ňu „úspešne prijatá odpoveď“. Vlastnosť `ok` má hodnotu `true` len pri stavových kódoch
+200 – 299, a preto ju treba kontrolovať vždy.
 
 ## Odoslanie dát vo formáte JSON
 
@@ -139,3 +192,41 @@ nie presmerovanie. Funkcia `fetch()` totiž presmerovanie automaticky nasleduje 
 
 > __Tip:__ Ak vám AJAX volanie nefunguje, otvorte vývojárske nástroje prehliadača (F12) a na karte _Network_ (Sieť) si pozrite odoslanú žiadosť a odpoveď
 > servera. Pozri aj [Ladenie aplikácie](24-Ladenie-aplikácie).
+
+## Časté chyby
+
+- __Zabudnutý `await`.__ Bez neho premenná neobsahuje odpoveď, ale objekt `Promise`, a napr. `response.ok` má hodnotu `undefined`. V konzole
+  uvidíte výpis `Promise {<pending>}`.
+- __Chýbajúca kontrola `response.ok`.__ Skript sa pokúsi spracovať chybovú odpoveď ako dáta a chyba sa prejaví až o niekoľko riadkov neskôr
+  na nečakanom mieste.
+- __Chyba _„Unexpected token '<'“_ pri volaní `response.json()`.__ Server vrátil HTML namiesto JSON – typicky chybovú stránku (chýba hlavička
+  `Accept: application/json`), prihlasovaciu stránku (akcia je chránená metódou `authorize()`), alebo akcia omylom vracia `html()`.
+  Pozrite si odpoveď na karte _Network_.
+- __Skript pracuje s prvkom, ktorý ešte neexistuje.__ `document.getElementById()` vráti `null`, pretože skript sa spustil pred spracovaním
+  obsahu stránky. Použite atribút `defer` alebo udalosť `DOMContentLoaded`.
+- __Bežné odoslanie formulára.__ Bez `event.preventDefault()` prehliadač formulár odošle klasicky a stránka sa znovu načíta, takže odpoveď
+  na AJAX žiadosť už nikto nespracuje.
+- __Vkladanie dát cez `innerHTML`.__ Otvára cestu útokom XSS. Použite `textContent` a vytváranie prvkov cez `document.createElement()`.
+- __Spoliehanie sa len na kontrolu v JavaScripte.__ Overenie vstupov alebo skrytie tlačidla v JavaScripte je len pre pohodlie používateľa.
+  Server musí všetko overiť znova, pretože žiadosť môže ktokoľvek poslať aj bez vašej stránky.
+
+## Zhrnutie
+
+- AJAX umožňuje stránke vymieňať si so serverom dáta bez jej znovunačítania. Prehliadač odpoveď nezobrazí, ale odovzdá ju skriptu.
+- JavaScript patrí do samostatných súborov v `public/js`, URL adresy akcií mu odovzdajte z pohľadu cez atribúty `data-`.
+- Na komunikáciu použite `fetch()` s `async`/`await`, vždy nastavte hlavičku `Accept: application/json` a kontrolujte `response.ok`.
+- JSON dáta posielajte s hlavičkou `Content-Type: application/json` a telom z `JSON.stringify()`, formuláre pomocou `FormData`.
+- Dáta zobrazujte cez `textContent`, nie `innerHTML`.
+- Akcie volané cez AJAX vracajú JSON a pri chybe stavový kód 4xx (napr. 401 pre neprihláseného), nie presmerovanie.
+
+## Otázky a úlohy na precvičenie
+
+1. Otvorte stránku so zoznamom príspevkov načítaným cez AJAX a na karte _Network_ nájdite žiadosť na API. Aký má stavový kód a čo obsahuje
+   hlavička `Content-Type` odpovede?
+2. Vytvorte stránku, ktorá po načítaní zobrazí príspevky z akcie `postApi.index` (pozri [Tvorba Web API](28-Tvorba-Web-API)).
+3. Doplňte na stránku formulár na pridanie príspevku, ktorý ho odošle funkciou `createPost()` a po úspechu nový príspevok pridá do zoznamu bez
+   znovunačítania stránky. Pri chybe zobrazte hlášku zo servera.
+4. Odhláste sa a skúste pridať príspevok. Aký stavový kód vráti server a ako na to vaša stránka zareaguje?
+5. Uložte príspevok s textom `<b>test</b>` a overte, že sa zobrazí ako text, nie tučným písmom. Potom dočasne zmeňte `textContent` na
+   `innerHTML` a porovnajte výsledok.
+6. Doplňte ku každému príspevku tlačidlo _Zmazať_, ktoré zavolá akciu `postApi.delete` metódou `DELETE` a po úspechu príspevok odstráni zo stránky.

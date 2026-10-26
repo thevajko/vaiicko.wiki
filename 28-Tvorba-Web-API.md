@@ -1,17 +1,65 @@
 # Tvorba Web API
 
+Doteraz každá akcia, ktorú ste vytvorili, vracala prehliadaču hotovú HTML stránku, ktorú si používateľ prečítal. Moderné webové aplikácie však
+často potrebujú vymieňať so serverom __dáta__, nie celé stránky: JavaScript na stránke si načíta zoznam príspevkov a vykreslí ho sám, mobilná
+aplikácia zobrazí rovnaké dáta ako web, alebo iný systém automaticky odošle objednávku. Časť aplikácie, ktorá poskytuje dáta v strojovo
+čitateľnej podobe iným programom, sa nazýva __API__ (_Application Programming Interface_) a ak komunikuje cez HTTP, hovoríme o __Web API__.
+
+V tejto kapitole sa dozviete:
+
+- čo je formát JSON a ako ho vo Vaííčku poslať klientovi a prijať od neho,
+- aké sú zásady návrhu API v štýle REST (HTTP metódy, stavové kódy),
+- ako vo Vaííčku vytvoriť kompletný API kontrolér a ako v ňom riešiť chyby a prihlásenie,
+- ako API otestovať bez toho, aby ste museli písať klienta.
+
+Ako takéto API zavolať z JavaScriptu na stránke, sa dozviete v nasledujúcej kapitole [JavaScript a AJAX](29-JavaScript-a-AJAX).
+
+## HTML stránka verzus dáta
+
+Rozdiel medzi bežnou akciou a akciou API je len vo formáte odpovede. Celý životný cyklus žiadosti (smerovač, `authorize()`, akcia, odpoveď) je
+rovnaký, ako ho poznáte z kapitoly [Architektúra frameworku](04-Architektúra-frameworku).
+
+| | Bežná akcia | Akcia API |
+|---|---|---|
+| Kto odpoveď spracuje | človek v prehliadači | program (JavaScript, mobilná aplikácia, iný server) |
+| Formát odpovede | HTML (`Content-Type: text/html`) | JSON (`Content-Type: application/json`) |
+| Metóda kontroléra | `$this->html()` | `$this->json()` |
+| Chyby | chybová stránka | JSON objekt s kódom chyby + HTTP stavový kód |
+| Po úspešnej zmene dát | presmerovanie (Post/Redirect/Get) | odpoveď s výsledkom a vhodným stavovým kódom |
+
+__JSON__ (_JavaScript Object Notation_) je textový formát na zápis dátových štruktúr. Vychádza zo syntaxe objektov v JavaScripte, no dnes ho
+podporuje prakticky každý programovací jazyk. Pozná objekty (`{...}`), polia (`[...]`), reťazce, čísla, logické hodnoty a `null`:
+
+```json
+[
+    {"id": 1, "text": "Prvý príspevok", "published": true},
+    {"id": 2, "text": "Druhý príspevok", "published": false}
+]
+```
+
+V PHP prevádzajú dáta do a z formátu JSON funkcie `json_encode()` a `json_decode()`. Vo Vaííčku ich väčšinou nebudete volať priamo – použijú ich
+metóda `json()` kontroléra a metóda `json()` triedy `Request`.
+
 ## Poslanie JSON dát na klienta
 
 Ak má byť odpoveď z nejakej akcie kontroléra vo formáte __JSON__, môžete na jej vytvorenie použiť pripravenú triedu `JsonResponse`, prípadne _helper_
 metódu `json()`, ktorá je implementovaná v triede `Framework\Core\BaseController`. Z dát, ktoré metóde pošlete formou parametra, framework s pomocou PHP
-funkcie `json_encode()` vytvorí JSON reprezentáciu a túto potom odošle na klienta ako odpoveď. Ak napr. potrebujete vytvoriť objekt, ktorý chcete poslať ako
-JSON reprezentáciu, môžete využiť PHP prázdnu generickú triedu `stdClass` a dynamicky definovať jej atribúty bez nutnosti deklarovania triedy.
+funkcie `json_encode()` vytvorí JSON reprezentáciu a túto potom odošle na klienta ako odpoveď s hlavičkou `Content-Type: application/json`. Ak napr.
+potrebujete vytvoriť objekt, ktorý chcete poslať ako JSON reprezentáciu, môžete využiť PHP prázdnu generickú triedu `stdClass` a dynamicky definovať
+jej atribúty bez nutnosti deklarovania triedy.
 
 ```php
 $object = new \stdClass();
 $object->foo = 'bar';
 
 return $this->json($object);
+```
+
+Rovnako dobre poslúži aj asociatívne pole. Pole s textovými kľúčmi sa prevedie na JSON objekt, pole s indexmi 0, 1, 2, ... na JSON pole:
+
+```php
+return $this->json(['foo' => 'bar', 'count' => 3]); // {"foo":"bar","count":3}
+return $this->json(['a', 'b', 'c']);                // ["a","b","c"]
 ```
 
 ## Vytvorenie JSON reprezentácie modelu
@@ -32,6 +80,28 @@ alebo `public`.
 > __Poznámka:__ Ak Vám tento spôsob vytvorenia JSON nevyhovuje (napr. niektoré atribúty chcete vynechať, alebo iné doplniť), môžete si vo svojom modeli
 > implementovať vlastnú metódu `jsonSerialize()`.
 
+Vlastná metóda `jsonSerialize()` je nevyhnutná napríklad pri modeli používateľa, ktorý obsahuje hash hesla. Ten nesmie nikdy opustiť server:
+
+```php
+class User extends Model implements IIdentity
+{
+    // ... atribúty a metódy z kapitoly Autentifikácia ...
+
+    public function jsonSerialize(): array
+    {
+        return [
+            'id' => $this->id,
+            'login' => $this->login,
+            'role' => $this->role,
+            // atribút password zámerne vynechávame
+        ];
+    }
+}
+```
+
+> __Pozor!__ Všetko, čo pošlete v JSON odpovedi, si môže ktokoľvek prečítať v záložke _Network_ vývojárskych nástrojov, aj keď to JavaScript na
+> stránke nezobrazí. Do odpovede preto nepatria heslá, ich hashe ani iné citlivé údaje.
+
 ## Prijatie JSON dát z klienta
 
 Ak klient (napr. skript v jazyku JavaScript) pošle dáta vo formáte JSON, framework ich dokáže spracovať zavolaním metódy `json()` z triedy
@@ -47,17 +117,43 @@ $name = $data->name;
 
 > __Poznámka:__ JSON dáta musí klient poslať v tele žiadosti, napr. metódou `JSON.stringify(data)`.
 
+Prečo nestačí metóda `post()`? PHP automaticky spracuje do poľa `$_POST` (a teda do metódy `post()`) len telo vo formáte bežného HTML
+formulára (`application/x-www-form-urlencoded` alebo `multipart/form-data`). Telo vo formáte JSON nechá nespracované a framework ho preto číta
+priamo zo vstupu (`php://input`).
+
+> __Pozor!__ Dáta z JSON tela žiadosti sú rovnako nedôveryhodné ako dáta z formulára. Atribút, ktorý očakávate, nemusí existovať (`$data->text`
+> potom vyvolá varovanie, ktoré framework zmení na chybu), alebo môže mať iný typ (číslo, pole, objekt). Hodnoty preto vždy overte, napr.
+> pomocou operátora `??` a pretypovania, ako v metóde `fillFromJson()` v príklade nižšie.
+
 ## Chyby vo Web API
 
 Ak klient v žiadosti uvedie hlavičku `Accept: application/json`, framework mu v prípade chyby (napr. `throw new HttpException(404)`) nevráti HTML stránku,
 ale JSON objekt s atribútmi `code` a `status` (a pri povolenom zobrazovaní detailov aj `stack`). HTTP stavový kód odpovede zodpovedá kódu chyby.
 Viac v článku [Ošetrovanie chýb](23-Ošetrovanie-chýb).
 
+Napríklad pri `throw new HttpException(422, 'Text must have 1 to 1000 characters')` dostane klient odpoveď so stavovým kódom 422 a telom:
+
+```json
+{"code": 422, "status": "Text must have 1 to 1000 characters"}
+```
+
+> __Pozor!__ Framework porovnáva hlavičku `Accept` presne s hodnotou `application/json`. Ak klient pošle napr. `Accept: application/json, text/plain`,
+> chybu dostane ako HTML stránku.
+
 > __Poznámka:__ Ak akcia nemá vrátiť žiadne dáta (napr. po úspešnom zmazaní), môže vrátiť `new EmptyResponse()` (trieda
 > `Framework\Http\Responses\EmptyResponse`), ktorá pošle prázdnu odpoveď so stavovým kódom _204 - No Content_. Stavový kód ľubovoľnej odpovede
 > je možné zmeniť metódou `setStatusCode()`, napr. `return $this->json($post)->setStatusCode(201);`.
 
 ## Návrh API
+
+Ak má byť API zrozumiteľné pre ostatných vývojárov (aj pre vás o pol roka), oplatí sa dodržiavať zaužívané konvencie. Najrozšírenejší je štýl
+__REST__ (_Representational State Transfer_). Jeho hlavné myšlienky sú:
+
+- API pracuje so __zdrojmi__ (angl. _resources_), napr. príspevky, používatelia, objednávky. Každý zdroj má svoju adresu.
+- Druh operácie neurčuje názov v adrese, ale __HTTP metóda__ žiadosti.
+- Výsledok operácie vyjadruje __stavový kód__ odpovede.
+- Server si medzi žiadosťami nepamätá stav klienta – každá žiadosť obsahuje všetko potrebné (výnimkou je prihlásenie cez session, ktoré je
+  v jednoduchých aplikáciách bežným kompromisom).
 
 Pri návrhu API je zvykom, že druh operácie určuje __HTTP metóda__ žiadosti a výsledok operácie __stavový kód__ odpovede:
 
@@ -70,15 +166,32 @@ Pri návrhu API je zvykom, že druh operácie určuje __HTTP metóda__ žiadosti
 
 Pri chybe API vráti stavový kód 4xx: _400 Bad Request_ (neplatné dáta, napr. poškodený JSON), _401 Unauthorized_ (používateľ nie je prihlásený),
 _403 Forbidden_ (nemá oprávnenie), _404 Not Found_ (záznam neexistuje), _405 Method Not Allowed_ (nesprávna HTTP metóda) alebo
-_422 Unprocessable Entity_ (dáta nesplnili validáciu).
+_422 Unprocessable Entity_ (dáta nesplnili validáciu). Kódy 5xx znamenajú chybu na strane servera (napr. výnimka v kóde) a klient ich
+nemôže opraviť zmenou žiadosti.
 
 HTTP metódu žiadosti zistíte volaním `$request->server('REQUEST_METHOD')`. Údaje poslané metódami `PUT` a `DELETE` PHP nespracuje do metódy `post()`,
 preto ich klient musí poslať ako JSON a vy ich prečítate metódou `$request->json()`. Parametre z URL adresy (napr. `id`) sú dostupné metódou
 `$request->get()` pri všetkých HTTP metódach.
 
+> __Poznámka:__ V „čistom“ REST API by adresy vyzerali napr. `GET /posts/5` alebo `DELETE /posts/5`. Vaííčko používa adresy s parametrami
+> `?c=...&a=...`, preto je v nich aj názov akcie (`?c=postApi&a=delete&id=5`). Princíp – správna HTTP metóda a správny stavový kód – však
+> dodržať môžete aj tak a práve to je pre klienta API podstatné.
+
 ## Príklad API
 
-Kontrolér `PostApiController` (URL adresy `?c=postApi&a=...`) poskytuje operácie s modelom `Post`:
+Kontrolér `PostApiController` (URL adresy `?c=postApi&a=...`) poskytuje operácie s modelom `Post`. Celá komunikácia pri vytvorení nového
+príspevku vyzerá takto:
+
+```mermaid
+sequenceDiagram
+    participant J as JavaScript v prehliadači
+    participant S as PostApiController
+    participant DB as Databáza
+    J->>S: POST ?c=postApi&a=create, Content-Type: application/json, {"text": "Ahoj"}
+    S->>DB: po kontrole metódy, prihlásenia a dát: INSERT INTO posts ...
+    DB-->>S: nové id
+    S-->>J: 201 Created, {"id": 3, "text": "Ahoj"}
+```
 
 ```php
 <?php
@@ -178,9 +291,78 @@ class PostApiController extends BaseController
 }
 ```
 
+Všimnite si, ako je kód štruktúrovaný:
+
+- Každá akcia je krátka a čitateľná, opakujúce sa kontroly sú v privátnych metódach (`requireMethod()`, `requireLogin()`, `getPostOr404()`).
+  Privátne metódy nie je možné zavolať ako akciu z URL adresy.
+- Chyby sa neriešia vracaním odpovede, ale __vyhodením výnimky__ `HttpException`. Vykonávanie akcie sa okamžite preruší a framework z výnimky
+  vytvorí JSON odpoveď so správnym stavovým kódom. Kód akcie sa tak nemusí zaoberať chybovými vetvami.
+- Pri vytvorení záznamu sa vráti nový objekt aj s pridelením `id` a kódom _201_, takže klient hneď vie, pod akým identifikátorom bol záznam uložený.
+- V metóde `fillFromJson()` sa nastavuje len atribút `text`. Ostatné atribúty (napr. autor) by sa mali nastaviť v kontroléri z prihláseného
+  používateľa, nie z dát od klienta (pozri [Bezpečnosť](27-Bezpečnosť)).
+
 > __Pozor!__ Ak v API kontroléri v metóde `authorize()` vrátite `false`, framework neprihláseného používateľa presmeruje na prihlasovaciu stránku
 > a klient (JavaScript) dostane namiesto JSON odpovede HTML stránku. Preto je v príklade metóda `authorize()` ponechaná predvolená (povolí všetko)
 > a prihlásenie sa kontroluje priamo v akciách, ktoré pri neprihlásenom používateľovi vrátia chybu _401_.
 
+> __Poznámka:__ Kontrola vlastníka záznamu (pozri [Autorizácia](26-Autorizácia)) platí pre API rovnako ako pre bežné akcie. V akciách `update`
+> a `delete` by ste v reálnej aplikácii po načítaní príspevku overili aj to, či patrí prihlásenému používateľovi, a inak vyhodili
+> `HttpException(403)`.
+
+## Testovanie API
+
+API môžete vyskúšať skôr, než napíšete JavaScript, ktorý ho bude volať:
+
+- __Žiadosti `GET`__ otvorte priamo v prehliadači, napr. `http://localhost/?c=postApi`. Firefox JSON odpoveď prehľadne naformátuje.
+- __Ostatné metódy__ môžete poslať z konzoly vo vývojárskych nástrojoch (F12) na stránke vašej aplikácie. Prehliadač automaticky pripojí aj cookie
+  so session, takže ak ste prihlásení, API vás „pozná“:
+
+  ```javascript
+  await (await fetch('?c=postApi&a=create', {
+      method: 'POST',
+      headers: {'Content-Type': 'application/json', 'Accept': 'application/json'},
+      body: JSON.stringify({text: 'Test z konzoly'})
+  })).json();
+  ```
+
+- __Nástroj `curl`__ v termináli (bez cookie so session, teda ako neprihlásený používateľ):
+
+  ```bash
+  curl -i -H "Accept: application/json" "http://localhost/?c=postApi&a=detail&id=1"
+  curl -i -X DELETE -H "Accept: application/json" "http://localhost/?c=postApi&a=delete&id=1"   # očakávaná odpoveď 401
+  ```
+
+  Prepínač `-i` zobrazí aj stavový kód a hlavičky odpovede.
+
 Ako takéto API volať z JavaScriptu, je popísané v článku [JavaScript a AJAX](29-JavaScript-a-AJAX).
 
+## Časté chyby
+
+- __Výpis pomocou `echo json_encode(...)`.__ Kontrolér nesmie nič vypisovať priamo, framework by zobrazil chybu. Vždy vráťte
+  `return $this->json(...)`.
+- __Presmerovanie v API akcii.__ Klient očakáva JSON, nie presmerovanie na HTML stránku. Po úspešnej operácii vráťte dáta alebo `EmptyResponse`,
+  pri chybe vyhoďte `HttpException`.
+- __Chýbajúca hlavička `Accept: application/json`__ na strane klienta. Chyba potom príde ako HTML stránka a pokus o jej spracovanie ako JSON
+  v JavaScripte zlyhá s hláškou typu _„Unexpected token '<'“_.
+- __Čítanie JSON dát metódou `post()`.__ Pri tele vo formáte JSON vráti `null`. Použite `$request->json()`.
+- __Únik citlivých údajov.__ Model poslaný metódou `json()` obsahuje všetky `protected` atribúty vrátane napr. hashu hesla.
+- __Stále kód 200.__ Ak API pri chybe vráti kód 200 s textom chyby v tele, klient (napr. kontrola `response.ok` v JavaScripte) chybu
+  nespozná. Chyby signalizujte stavovým kódom.
+
+## Zhrnutie
+
+- Web API poskytuje dáta (najčastejšie vo formáte JSON) iným programom, nie hotové stránky ľuďom.
+- Odpoveď vo formáte JSON vytvoríte metódou `$this->json($data)`, modely sa do JSON prevedú automaticky.
+- Dáta vo formáte JSON od klienta prečítate metódou `$request->json()` a vždy ich overte.
+- Druh operácie vyjadruje HTTP metóda (`GET`, `POST`, `PUT`, `DELETE`), výsledok stavový kód (`200`, `201`, `204`, `4xx`).
+- Chyby vyhadzujte ako `HttpException` – klient s hlavičkou `Accept: application/json` ich dostane vo formáte JSON.
+
+## Otázky a úlohy na precvičenie
+
+1. Vytvorte akciu, ktorá vráti aktuálny dátum a čas servera vo formáte JSON, napr. `{"time": "2026-10-26 10:15:00"}`, a otvorte ju v prehliadači.
+2. Vytvorte kontrolér `PostApiController` podľa príkladu a otestujte všetky jeho akcie z konzoly prehliadača. Pri každej si v záložke _Network_
+   overte stavový kód odpovede.
+3. Čo vráti akcia `delete`, ak ju zavoláte metódou `GET` (napr. otvorením adresy v prehliadači)? Prečo je to tak správne?
+4. Doplňte do akcií `update` a `delete` kontrolu, že príspevok patrí prihlásenému používateľovi, inak vráťte chybu _403_.
+5. Pošlite na akciu `create` neplatný JSON (napr. `{text: "bez úvodzoviek"}`) a prázdny text. Aké stavové kódy dostanete?
+6. Prekryte v modeli `User` metódu `jsonSerialize()` tak, aby sa do JSON nedostal hash hesla, a overte to.
