@@ -122,8 +122,12 @@ informáciami o tom, kde chyba vznikla:
 
 Ak používateľ zadá URL adresu s neexistujúcim kontrolérom alebo akciou (alebo s neplatným názvom, napr. so špeciálnymi znakmi), framework automaticky
 vráti chybu _404 - Not Found_. Nie je potrebné to nijako ošetrovať. Ak je zapnuté zobrazovanie detailov chýb (`SHOW_EXCEPTION_DETAILS`), pod
-chybou sa zobrazí aj dôvod (napr. „Controller App\Controllers\PostController (file ...) was not found.“), čo pomáha pri vývoji. Používateľ
-s vypnutými detailmi uvidí len samotnú chybu 404.
+chybou sa zobrazí aj dôvod (napr. „Controller class App\Controllers\PostController was not found (expected in file ...).“), čo pomáha pri vývoji.
+Používateľ s vypnutými detailmi uvidí len samotnú chybu 404.
+
+Chybu 404 vráti framework aj vtedy, ak parameter `a` obsahuje názov metódy, ktorá nie je akciou: metódy predka `BaseController` (napr.
+`setApp` alebo `authorize`), statické a „magické“ metódy (`__construct` a pod.) a tiež názov s inou veľkosťou písmen, než má metóda (napr.
+`?a=MYPAGE` pre akciu `myPage`). Do verzie 3.1.0 takéto adresy končili chybou 500.
 
 ### Používateľské chyby
 

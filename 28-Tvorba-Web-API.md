@@ -113,7 +113,8 @@ $data = $request->json();
 $name = $data->name;
 ```
 
-Či klient poslal dáta vo formáte JSON, zistíte metódou `$request->isJson()` (kontroluje hlavičku `Content-Type: application/json`).
+Či klient poslal dáta vo formáte JSON, zistíte metódou `$request->isJson()`. Kontroluje hlavičku `Content-Type`, pričom ignoruje jej
+parametre, takže uspeje aj s hodnotou `application/json; charset=utf-8`.
 
 > __Poznámka:__ JSON dáta musí klient poslať v tele žiadosti, napr. metódou `JSON.stringify(data)`.
 
@@ -127,7 +128,8 @@ priamo zo vstupu (`php://input`).
 
 ## Chyby vo Web API
 
-Ak klient v žiadosti uvedie hlavičku `Accept: application/json`, framework mu v prípade chyby (napr. `throw new HttpException(404)`) nevráti HTML stránku,
+Ak klient v žiadosti uvedie v hlavičke `Accept` typ `application/json` (samotný, alebo v zozname, napr. `Accept: application/json, text/plain`),
+framework mu v prípade chyby (napr. `throw new HttpException(404)`) nevráti HTML stránku,
 ale JSON objekt s atribútmi `code` a `status` (a pri povolenom zobrazovaní detailov aj `stack`). HTTP stavový kód odpovede zodpovedá kódu chyby.
 Viac v článku [Ošetrovanie chýb](23-Ošetrovanie-chýb).
 
@@ -137,8 +139,8 @@ Napríklad pri `throw new HttpException(422, 'Text must have 1 to 1000 character
 {"code": 422, "status": "Text must have 1 to 1000 characters"}
 ```
 
-> __Pozor!__ Framework porovnáva hlavičku `Accept` presne s hodnotou `application/json`. Ak klient pošle napr. `Accept: application/json, text/plain`,
-> chybu dostane ako HTML stránku.
+> __Poznámka:__ Prehliadač pri bežnom otvorení stránky posiela hlavičku `Accept` so zoznamom typov (napr. `text/html,...,*/*;q=0.8`), v ktorom
+> `application/json` nie je. Zástupný znak `*/*` sa za požiadavku na JSON nepovažuje, takže pri bežnej návšteve stránky sa chyba zobrazí ako HTML.
 
 > __Poznámka:__ Ak akcia nemá vrátiť žiadne dáta (napr. po úspešnom zmazaní), môže vrátiť `new EmptyResponse()` (trieda
 > `Framework\Http\Responses\EmptyResponse`), ktorá pošle prázdnu odpoveď so stavovým kódom _204 - No Content_. Stavový kód ľubovoľnej odpovede

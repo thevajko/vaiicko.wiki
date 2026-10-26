@@ -47,6 +47,7 @@ Okrem názvu a hodnoty má cookie aj ďalšie vlastnosti, ktoré zodpovedajú pa
 | `domain` | Pre ktorú doménu (a jej subdomény) sa cookie posiela. |
 | `secure` | Cookie sa pošle len cez šifrované spojenie HTTPS. |
 | `httponly` | Cookie sa posiela len v HTTP žiadostiach, JavaScript na stránke ju nemôže prečítať (ochrana pri útoku XSS). |
+| `samesite` | Či sa cookie pošle aj pri žiadosti, ktorú vyvolala iná stránka: `Strict` (nikdy), `Lax` (len pri bežnej navigácii odkazom, nie pri odoslaní formulára metódou POST z cudzej stránky) alebo `None` (vždy, vyžaduje `secure`). Chráni pred útokom CSRF (pozri [Bezpečnosť](27-Bezpečnosť)). |
 
 ### Session
 
@@ -88,6 +89,7 @@ Objekt na prácu so _session_ získate v kontroléri volaním `$this->app->getSe
 | `remove($kľúč)` | Odstráni hodnotu. |
 | `clear()` | Odstráni všetky hodnoty. |
 | `destroy()` | Zruší celú session (používa sa pri odhlásení). |
+| `regenerateId()` | Vygeneruje nový identifikátor session a údaje v nej ponechá. Framework ho volá sám po úspešnom prihlásení (ochrana pred útokom _session fixation_, pozri [Bezpečnosť](27-Bezpečnosť)). |
 
 Príklad: nákupný košík, do ktorého sa ukladajú identifikátory produktov a ich počet:
 
@@ -169,6 +171,23 @@ ktorú akcia vracia. Parametre metódy sú rovnaké ako pri PHP funkcii [setcook
 
 Cookie zmažete tak, že ju nastavíte s časom platnosti v minulosti, napr. `$response->setCookie('theme', '', time() - 3600, '/');`.
 
+### Nastavenie cookie pomocou poľa volieb
+
+Namiesto dlhého zoznamu parametrov môžete ako tretí parameter odovzdať __pole volieb__ s kľúčmi `expires`, `path`, `domain`, `secure`,
+`httponly` a `samesite` (zvyšné parametre sa potom ignorujú). Len takto je možné nastaviť vlastnosť `samesite`. Zápis je navyše čitateľnejší,
+pretože pri každej hodnote vidíte, čo znamená:
+
+```php
+        $response->setCookie('theme', $theme, [
+            'expires'  => time() + 365 * 24 * 60 * 60, // platnosť 1 rok
+            'path'     => '/',
+            'httponly' => true,   // JavaScript cookie neprečíta
+            'samesite' => 'Lax',  // cookie sa nepošle pri POST žiadosti z cudzej stránky
+        ]);
+```
+
+> __Poznámka:__ Pole volieb prijíma metóda `setCookie()` od verzie frameworku 3.1.0.
+
 > __Pozor!__ Hodnotu cookie môže používateľ ľubovoľne zmeniť. Neukladajte do nej preto nič, čomu musí aplikácia dôverovať (napr. identifikátor
 > prihláseného používateľa alebo jeho rolu), a jej hodnotu vždy kontrolujte rovnako ako ostatné vstupy od používateľa.
 
@@ -206,7 +225,8 @@ Všimnite si, že v príklade sa hodnota cookie neprenáša do aplikácie ako ta
 - Session je identifikovaná cookie `PHPSESSID`, samotné údaje sú na serveri a používateľ ich nemôže meniť.
 - V kontroléri pracujete so session cez `$this->app->getSession()` a metódy `get()`, `set()`, `hasKey()`, `remove()`.
 - Flash správa je hodnota v session, ktorú cieľová akcia po prečítaní hneď odstráni.
-- Cookie nastavíte metódou `setCookie()` objektu odpovede a prečítate metódou `$request->cookie()`. Jej hodnote nikdy slepo neverte.
+- Cookie nastavíte metódou `setCookie()` objektu odpovede (vlastnosti ako `httponly` či `samesite` najprehľadnejšie poľom volieb) a prečítate
+  metódou `$request->cookie()`. Jej hodnote nikdy slepo neverte.
 
 ## Otázky a úlohy na precvičenie
 
