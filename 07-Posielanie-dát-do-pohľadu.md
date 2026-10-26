@@ -1,7 +1,27 @@
 # Posielanie dát do pohľadu
 
-Nie každý pohľad je tak jednoduchý, že na svoje správne zobrazenie nepotrebuje žiadne dáta. Ak pohľad dáta potrebuje, je úlohou kontroléra ich pripraviť a
-poslať príslušnému pohľadu. Celý tento proces si ukážeme na príklade:
+Stránka z predchádzajúcej kapitoly vypisovala stále rovnaký text. Skutočné aplikácie však zobrazujú __dáta__: meno prihláseného používateľa,
+zoznam príspevkov z databázy, výsledok výpočtu, chybové hlášky formulára. Tieto dáta získava a pripravuje kontrolér, no zobrazuje ich pohľad.
+Potrebujete teda mechanizmus, ako ich z kontroléra do pohľadu __odovzdať__.
+
+V tejto kapitole sa dozviete:
+
+- ako poslať do pohľadu jednu aj viac hodnôt vrátane objektov,
+- ako framework dáta v pohľade sprístupní a prečo sú v ňom dostupné ako samostatné premenné,
+- ako si zjednodušiť zápis funkciou `compact()`,
+- prečo musíte každú vypisovanú hodnotu ošetriť funkciou `e()`.
+
+## Rozdelenie úloh medzi kontrolér a pohľad
+
+Architektúra MVC (pozri [Architektúra frameworku](04-Architektúra-frameworku)) presne určuje, kto čo robí:
+
+- __Kontrolér__ rozhoduje, _aké_ dáta sa zobrazia. Prečíta parametre žiadosti, načíta modely z databázy, vykoná výpočty a výsledok pripraví.
+- __Pohľad__ rozhoduje, _ako_ sa dáta zobrazia. Dostane hotové hodnoty a vloží ich do HTML kódu.
+
+Pohľad si preto dáta sám nezháňa (nečíta parametre žiadosti, nevolá databázu), ale dostane ich od kontroléra. Vďaka tomu môžete napríklad
+zmeniť vzhľad stránky bez zásahu do logiky, alebo naopak zmeniť spôsob získania dát bez toho, aby ste museli upravovať HTML kód.
+
+Celý tento proces si ukážeme na príklade:
 
 1. Vytvorte novú metódu v triede kontroléra, napr. v súbore `App/Controllers/HomeController.php`, vytvorte metódu `hello()`. Dáta, ktoré bude pohľad potrebovať,
    do pohľadu pošleme prostredníctvom parametra metódy `html()`. Metóda bude vyzerať:
@@ -42,7 +62,36 @@ Funkcia `e()` hodnotu bezpečne ošetrí pred vypísaním do HTML. Prečo je to 
 > __Pozor!__ V každom pohľade sú automaticky dostupné premenné `$user`, `$link` a `$view`. Ak do pohľadu pošlete dáta s rovnakým kľúčom (napr. `'user'`),
 > framework ich ignoruje. Pre vlastné dáta preto tieto názvy nepoužívajte.
 
+Okrem vašich dát teda v pohľade vždy nájdete tri premenné, ktoré pripravil framework:
+
+| Premenná | Trieda | Na čo slúži |
+|----------|--------|-------------|
+| `$user` | `Framework\Auth\AppUser` | Informácie o používateľovi, napr. `$user->isLoggedIn()` alebo `$user->getName()` (pozri [Autentifikácia](25-Autentifikácia)). |
+| `$link` | `Framework\Support\LinkGenerator` | Vytváranie URL adries a odkazov na súbory (pozri [Vytváranie URL adries](09-Vytváranie-URL-adries)). |
+| `$view` | `Framework\Support\View` | Nastavenie rozloženia stránky metódou `setLayout()` (pozri [Rozloženie celej stránky](12-Rozloženie-celej-stránky)). |
+
 3. Nakoniec stačí spustiť akciu zadaním URL adresy: [http://localhost/?a=hello](http://localhost/?a=hello).
+
+## Ako framework dáta do pohľadu dostane
+
+Možno vás prekvapilo, že v pohľade píšete `$name`, hoci ste v kontroléri žiadnu premennú `$name` nevytvorili – poslali ste len pole
+s kľúčom `'name'`. Za touto „mágiou“ je niekoľko jednoduchých krokov, ktoré vykoná trieda `ViewResponse` pri odosielaní odpovede:
+
+1. K vašim dátam pridá premenné `$user`, `$link` a `$view`.
+2. Zavolá PHP funkciu [extract()](https://www.php.net/manual/en/function.extract.php), ktorá z každého prvku poľa vytvorí lokálnu premennú:
+   z `['name' => 'Patrik']` vznikne `$name = 'Patrik'`.
+3. Zapne zachytávanie výstupu (`ob_start()`) a súbor pohľadu vloží príkazom `require`. Pohľad sa vykoná v rovnakom rozsahu platnosti
+   (_scope_), v ktorom vznikli premenné z bodu 2, preto ich v ňom vidíte.
+4. Zachytený výstup (hotový HTML fragment) vloží do rozloženia stránky a pošle prehliadaču.
+
+Z tohto postupu vyplýva niekoľko dôležitých dôsledkov:
+
+- Pohľad __nevidí premenné kontroléra__. Ak máte v akcii premennú `$posts` a nepošlete ju v poli, v pohľade neexistuje. Kontrolér a pohľad
+  sú oddelené a jediný „most“ medzi nimi je pole odovzdané metóde `html()`.
+- Kľúče poľa musia byť __platné názvy premenných__ PHP. Prvok s kľúčom `'first-name'` alebo s číselným kľúčom (napr. pri zápise
+  `$this->html(['Peter', 'Jana'])`) sa do premennej neprevedie a v pohľade ho nenájdete. Používajte kľúče v tvare _camelCase_, napr. `'firstName'`.
+- Pohľad sa vykoná až pri odosielaní odpovede, teda __po skončení akcie__. Do pohľadu preto posielajte hotové hodnoty, nie „sľub“, že si ich
+  pohľad niekde zistí.
 
 ## Posielanie viacerých hodnôt a objektov
 
@@ -144,3 +193,36 @@ Ak chcete zachovať zalomenia riadkov z viacriadkového textu, najskôr text oš
 > __Poznámka:__ Funkcia `e()` interne volá PHP funkciu [htmlspecialchars()](https://www.php.net/manual/en/function.htmlspecialchars.php) s kódovaním
 > UTF-8 a ošetrením oboch typov úvodzoviek. Situácie, v ktorých `e()` nestačí (napr. URL adresa zadaná používateľom), sú popísané v článku
 > [Bezpečnosť](27-Bezpečnosť).
+
+## Časté chyby
+
+- __Nepreposlaná premenná.__ Pohľad použije premennú `$posts`, ktorú kontrolér do poľa nezaradil. PHP vypíše varovanie _Undefined variable
+  $posts_, ktoré framework zmení na chybu 500. Ak má byť hodnota voliteľná, použite v pohľade operátor `??`, napr.
+  `<?= e($message ?? '') ?>` (takto to robí aj pohľad `App/Views/Auth/login.view.php`).
+- __Preklep v kľúči.__ Kontrolér pošle `'post'`, pohľad používa `$posts`. Dokumentačné komentáre `/** @var ... */` pomôžu vývojovému
+  prostrediu takúto chybu odhaliť.
+- __Zabudnuté `e()`.__ Stránka funguje, kým niekto nezadá text so znakmi `<` alebo `"`. Potom sa rozbije HTML kód alebo vznikne bezpečnostná
+  diera XSS.
+- __Dvojité ošetrenie.__ Hodnotu ošetrite raz, tesne pred výpisom. Ak ju ošetríte už v kontroléri a potom ešte raz v pohľade, používateľ uvidí
+  namiesto úvodzoviek text `&quot;`.
+- __Logika v pohľade.__ Načítanie dát z databázy v pohľade (napr. `Post::getAll()`) síce funguje, ale porušuje rozdelenie úloh MVC. Dáta patria
+  do kontroléra, pohľad ich len zobrazí.
+
+## Zhrnutie
+
+- Dáta posielate do pohľadu ako asociatívne pole v prvom parametri metódy `html()`.
+- Každý prvok poľa je v pohľade dostupný ako samostatná premenná s názvom podľa kľúča. Framework na to používa funkciu `extract()`.
+- V každom pohľade sú navyše dostupné premenné `$user`, `$link` a `$view`. Tieto názvy pre vlastné dáta nepoužívajte.
+- Funkcia `compact()` vytvorí pole z existujúcich premenných a skráti zápis.
+- Každú vypisovanú hodnotu ošetrite funkciou `e()`, chránite sa tým pred útokom XSS.
+
+## Otázky a úlohy na precvičenie
+
+1. Upravte akciu `hello` tak, aby do pohľadu poslala aj aktuálny dátum a čas (funkcia `date()`) a pohľad ich zobrazil pod pozdravom.
+2. Pošlite do pohľadu pole troch obľúbených predmetov a vypíšte ho ako zoznam `<ul>`. Ako to urobiť cyklom, sa dozviete v kapitole
+   [Tvorba zložitejších pohľadov](11-Tvorba-zložitejších-pohľadov).
+3. Prepíšte akciu z úlohy 1 tak, aby používala funkciu `compact()`.
+4. Pošlite do pohľadu hodnotu `<b>tučný text</b>` a vypíšte ju raz s funkciou `e()` a raz bez nej. Porovnajte výsledok v prehliadači aj
+   v zdrojovom kóde stránky (`Ctrl+U`).
+5. Čo sa stane, ak do pohľadu pošlete dáta s kľúčom `'link'`? Overte to a vysvetlite prečo.
+6. Prečo pohľad nemôže použiť premennú, ktorú ste v akcii vytvorili, ale neposlali ste ju v poli metódy `html()`?
