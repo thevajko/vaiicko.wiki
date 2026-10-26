@@ -262,16 +262,18 @@ def mermaid_sequence(source, width):
         if m:
             events.append(('msg', m.group(1), m.group(3), m.group(4), m.group(2) == '-->>'))
             continue
+        m = re.match(r'Note\s+(?:over|left of|right of)\s+([\w\s,]+?)\s*:\s*(.*)$', line)
+        if m:
+            events.append(('note', [x.strip() for x in m.group(1).split(',')], m.group(2)))
+            continue
         m = re.match(r'(alt|else)\s*(.*)$', line)
         if m:
             events.append((m.group(1), m.group(2)))
         elif line == 'end':
             events.append(('end',))
 
-    font, fsize, step = 'Sans', 7.2, 21
+    font, fsize, line_h = 'Sans', 7.2, 8.6
     head_h, top_pad = 30, 8
-    height = top_pad + head_h + 12 + sum(step if e[0] == 'msg' else 15 for e in events) + 10
-    d = Drawing(width, height)
     col = width / len(participants)
     x_of = {pid: col * (i + 0.5) for i, (pid, _) in enumerate(participants)}
 
@@ -286,6 +288,28 @@ def mermaid_sequence(source, width):
                 cur = w
         return rows + [cur]
 
+    # layout: text rows of every message / note decide the vertical space it needs
+    layout = []
+    for ev in events:
+        if ev[0] == 'msg':
+            _, a, b, text, _ = ev
+            if a == b:  # message to itself: loop on the right side of the lifeline
+                rows = wrap(text, col - 22)
+                layout.append((ev, rows, 14 + len(rows) * line_h))
+            else:
+                rows = wrap(text, max(abs(x_of[b] - x_of[a]) - 10, col - 10))
+                layout.append((ev, rows, 12 + len(rows) * line_h))
+        elif ev[0] == 'note':
+            xs = [x_of[pid] for pid in ev[1]]
+            note_w = max(max(xs) - min(xs) + col * 0.8, col * 0.9)
+            rows = wrap(ev[2], note_w - 8)
+            layout.append((ev, rows, 10 + len(rows) * line_h))
+        else:
+            layout.append((ev, None, 15))
+
+    height = top_pad + head_h + 12 + sum(h for _, _, h in layout) + 10
+    d = Drawing(width, height)
+
     y_top = height - top_pad
     for pid, label in participants:  # participant boxes and lifelines
         bw = col - 8
@@ -298,23 +322,53 @@ def mermaid_sequence(source, width):
         d.add(Line(x_of[pid], y_top - head_h, x_of[pid], 6, strokeColor=colors.HexColor('#9aa5b1'),
                    strokeWidth=0.6, strokeDashArray=[3, 2]))
 
+    def text_rows(rows, cx, y_base, anchor='middle'):
+        """Draws text rows on a white background, the last row is placed at y_base."""
+        tw = max(pdfmetrics.stringWidth(r, font, fsize) for r in rows)
+        bx = cx - tw / 2 if anchor == 'middle' else cx
+        d.add(Rect(bx - 2, y_base - 1.3, tw + 4, len(rows) * line_h + 0.5, fillColor=colors.white,
+                   strokeColor=None))
+        for i, row in enumerate(rows):
+            d.add(String(cx, y_base + (len(rows) - 1 - i) * line_h, row, fontName=font, fontSize=fsize,
+                         textAnchor=anchor))
+
     y = y_top - head_h - 12
     left, right = 3, width - 3
     alt_start = None
-    for ev in events:
+    for ev, rows, h in layout:
         if ev[0] == 'msg':
             _, a, b, text, dashed = ev
-            y -= step
+            y -= h
             x1, x2 = x_of[a], x_of[b]
-            direction = 1 if x2 > x1 else -1
-            d.add(Line(x1, y, x2 - direction * 4, y, strokeColor=TEXT, strokeWidth=0.8,
-                       strokeDashArray=[3, 2] if dashed else None))
-            d.add(Polygon([x2, y, x2 - direction * 6, y + 2.6, x2 - direction * 6, y - 2.6], fillColor=TEXT,
-                          strokeColor=TEXT, strokeWidth=0.3))
-            tw = pdfmetrics.stringWidth(text, font, fsize)
-            cx = (x1 + x2) / 2
-            d.add(Rect(cx - tw / 2 - 2, y + 2.2, tw + 4, fsize + 1.5, fillColor=colors.white, strokeColor=None))
-            d.add(String(cx, y + 3.5, text, fontName=font, fontSize=fsize, textAnchor='middle'))
+            dash = [3, 2] if dashed else None
+            if a == b:
+                loop_w = 14
+                y2 = y + 6
+                y1 = y2 + 8
+                d.add(Line(x1, y1, x1 + loop_w, y1, strokeColor=TEXT, strokeWidth=0.8, strokeDashArray=dash))
+                d.add(Line(x1 + loop_w, y1, x1 + loop_w, y2, strokeColor=TEXT, strokeWidth=0.8, strokeDashArray=dash))
+                d.add(Line(x1 + loop_w, y2, x1 + 4, y2, strokeColor=TEXT, strokeWidth=0.8, strokeDashArray=dash))
+                d.add(Polygon([x1, y2, x1 + 6, y2 + 2.6, x1 + 6, y2 - 2.6], fillColor=TEXT,
+                              strokeColor=TEXT, strokeWidth=0.3))
+                text_rows(rows, x1 + loop_w + 4, y1 - 2.5 - (len(rows) - 1) * line_h / 2, anchor='start')
+            else:
+                direction = 1 if x2 > x1 else -1
+                d.add(Line(x1, y, x2 - direction * 4, y, strokeColor=TEXT, strokeWidth=0.8, strokeDashArray=dash))
+                d.add(Polygon([x2, y, x2 - direction * 6, y + 2.6, x2 - direction * 6, y - 2.6], fillColor=TEXT,
+                              strokeColor=TEXT, strokeWidth=0.3))
+                text_rows(rows, (x1 + x2) / 2, y + 3.5)
+        elif ev[0] == 'note':
+            y -= h
+            xs = [x_of[pid] for pid in ev[1]]
+            note_w = max(max(xs) - min(xs) + col * 0.8, col * 0.9)
+            cx = (min(xs) + max(xs)) / 2
+            nx = min(max(cx - note_w / 2, left), right - note_w)
+            box_h = len(rows) * line_h + 4
+            d.add(Rect(nx, y + 2, note_w, box_h, fillColor=colors.HexColor('#fff8dc'),
+                       strokeColor=colors.HexColor('#c9b458'), strokeWidth=0.6))
+            for i, row in enumerate(rows):
+                d.add(String(nx + note_w / 2, y + 4.5 + (len(rows) - 1 - i) * line_h, row, fontName='Sans-I',
+                             fontSize=fsize, textAnchor='middle'))
         elif ev[0] == 'alt':
             y -= 15
             alt_start = y + 11
