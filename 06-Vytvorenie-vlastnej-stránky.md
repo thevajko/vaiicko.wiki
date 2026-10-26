@@ -154,8 +154,9 @@ sequenceDiagram
    Overí tiež, že názov kontroléra aj akcie obsahuje len písmená bez diakritiky, číslice a podčiarnik – inak hneď vráti chybu 404.
 2. __Zavádzač tried__ (`ClassLoader`) premení plný názov triedy `App\Controllers\MyFirstController` na cestu k súboru
    `App/Controllers/MyFirstController.php`. Ak súbor neexistuje, výsledkom je chyba 404.
-3. Smerovač overí, že kontrolér má __verejnú__ metódu s názvom akcie. Súkromná (`private`) alebo chránená (`protected`) metóda akciou byť
-   nemôže – výsledkom je opäť chyba 404.
+3. Smerovač overí, že trieda je potomkom `BaseController` a má __verejnú__ metódu s názvom akcie, ktorý sa zhoduje __presne, vrátane
+   veľkých a malých písmen__. Súkromná (`private`), chránená (`protected`) ani statická metóda akciou byť nemôže, rovnako ako verejné metódy
+   zdedené od predka `BaseController` (napr. `authorize()`) – výsledkom je opäť chyba 404.
 4. Framework zavolá `authorize()` a ak vráti `true`, spustí samotnú akciu.
 5. Metóda `html()` zostaví názov pohľadu z __názvu kontroléra a akcie tak, ako sú zapísané v URL adrese__, a vytvorí odpoveď
    `ViewResponse`, ktorá pohľad vykoná a vloží do rozloženia.
@@ -164,17 +165,21 @@ sequenceDiagram
 
 | Príznak | Pravdepodobná príčina |
 |---------|-----------------------|
-| _404 - Not Found_ | Preklep v parametri `c` alebo `a`, chýbajúca prípona `Controller` v názve triedy alebo súboru, akcia nie je `public`, nesprávny `namespace`. |
+| _404 - Not Found_ | Preklep v parametri `c` alebo `a` (aj vo veľkosti písmen akcie), chýbajúca prípona `Controller` v názve triedy alebo súboru, akcia nie je `public`, nesprávny `namespace`. |
 | _500_ s hláškou `Failed to open stream` a cestou k súboru `.view.php` | Pohľad neexistuje, je v nesprávnom adresári, alebo sa názov súboru líši vo veľkosti písmen. |
 | _500_ s hláškou o abstraktnej metóde | Kontrolér neimplementuje akciu `index()`. |
 | _500_ s hláškou `must be of type App\Controllers\Request` | V kontroléri chýba príkaz `use` pre triedu `Request` (podobne pre `Response`), PHP preto názov hľadá v mennom priestore kontroléra. |
 | _500_ s hláškou o návratovej hodnote | Akcia nevracia odpoveď, typicky chýba príkaz `return`. |
 | _500_ „It is not allowed to send any output…“ | V kontroléri je `echo`, `var_dump` alebo prázdny riadok pred `<?php`. |
 
-Jedna chyba je obzvlášť zradná. Názvy metód v PHP __nerozlišujú__ veľké a malé písmená, názvy súborov v Linuxe áno. Adresa `?a=MYPAGE` preto
-akciu `myPage()` normálne spustí, no metóda `html()` bude hľadať pohľad `MYPAGE.view.php`, ktorý neexistuje, a výsledkom je chyba 500.
-V odkazoch preto vždy píšte názov akcie presne tak, ako je zapísaný v kóde – najlepšie tak, že adresy nebudete písať ručne, ale necháte ich
-vygenerovať metódou `url()` (pozri [Vytváranie URL adries](09-Vytváranie-URL-adries)).
+Pozor na veľkosť písmen v názve akcie. Názvy metód v PHP síce __nerozlišujú__ veľké a malé písmená, framework však vyžaduje, aby sa názov
+akcie v URL adrese zhodoval s názvom metódy presne. Adresa `?a=MYPAGE` preto skončí chybou 404, hoci metóda `myPage()` existuje. Dôvod je
+praktický: podľa názvu akcie sa hľadá aj súbor pohľadu a názvy súborov v Linuxe veľkosť písmen rozlišujú, takže pohľad `MYPAGE.view.php`
+by sa aj tak nenašiel. V odkazoch preto vždy píšte názov akcie presne tak, ako je zapísaný v kóde – najlepšie tak, že adresy nebudete písať
+ručne, ale necháte ich vygenerovať metódou `url()` (pozri [Vytváranie URL adries](09-Vytváranie-URL-adries)).
+
+> __Poznámka:__ Presnú zhodu názvu akcie vyžaduje framework od verzie 3.1.0. Staršie verzie akciu spustili a chyba sa prejavila až pri
+> hľadaní pohľadu (chyba 500).
 
 > __Tip:__ Ak máte v konfigurácii zapnutú voľbu `SHOW_EXCEPTION_DETAILS`, framework pod chybovou hláškou zobrazí aj podrobnosti – napríklad
 > presnú cestu k súboru, ktorý sa nepodarilo nájsť. Čítajte ich pozorne, väčšinou z nich príčinu vyčítate okamžite.

@@ -63,6 +63,11 @@ Ak metóde `url()` pošlete namiesto reťazca len pole parametrov, vytvorí sa o
 Tretím parametrom (`$absolute`) si môžete vyžiadať absolútnu URL adresu (aj s protokolom a názvom servera) a štvrtým (`$appendParameters`) pripojiť
 všetky GET parametre aktuálnej žiadosti.
 
+Absolútnu adresu potrebujete tam, kde odkaz opúšťa kontext aktuálnej stránky, napríklad v e-maile s odkazom na obnovenie hesla alebo v odpovedi
+Web API. Protokol (`http` alebo `https`) zistí framework z aktuálnej žiadosti metódou `Request::isHttps()`, takže na serveri s HTTPS vznikne
+adresa začínajúca `https://`, napr. `$link->url('post.index', [], true)` vráti `https://server.sk/index.php?c=post`. To isté platí pre
+absolútne adresy z metódy `asset()`.
+
 ### Čo presne metóda vráti
 
 Pre lepšiu predstavu je tu niekoľko volaní a ich výsledkov (predpokladajme, že práve beží akcia `index` kontroléra `Post`):

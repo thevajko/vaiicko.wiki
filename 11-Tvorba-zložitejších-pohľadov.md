@@ -144,9 +144,22 @@ alebo existujúci model, a obe použijú ten istý pohľad `form.view.php`:
 
 Kompletný príklad nájdete v kapitole [Spracovanie formulárov](20-Spracovanie-formulárov).
 
-> __Poznámka:__ Druhý parameter metódy `html()` je názov pohľadu __bez prípony__ `.view.php` a vždy sa hľadá v adresári aktuálneho
-> kontroléra. Ak chcete rovnakú časť stránky použiť vo viacerých kontroléroch, presuňte ju do samostatného súboru a vložte ju
-> príkazom `require` (pozri nižšie).
+> __Poznámka:__ Druhý parameter metódy `html()` je názov pohľadu __bez prípony__ `.view.php`. Ak je zadaný ako reťazec, hľadá sa
+> v adresári aktuálneho kontroléra.
+
+### Pohľad iného kontroléra
+
+Niekedy chcete použiť pohľad, ktorý patrí inému kontroléru. Napríklad administrácia (`AdminController`) má umožniť upraviť príspevok
+v rovnakom formulári, aký používa `PostController`. Vtedy zadajte názov pohľadu ako pole `[kontrolér, pohľad]`:
+
+```php
+    // v AdminController – použije pohľad App/Views/Post/form.view.php
+    return $this->html(['post' => $post], ['Post', 'form']);
+```
+
+Celý pohľad iného kontroléra sa takto dá použiť len vtedy, keď ho akcia zobrazuje ako hlavný obsah stránky. Ak chcete rovnakú __časť__
+stránky (napr. kartu príspevku) použiť vo viacerých pohľadoch, presuňte ju do samostatného súboru a vložte ju príkazom `require`
+(pozri nižšie).
 
 ## Zobrazenie zoznamu modelov
 
@@ -276,7 +289,8 @@ Hranica medzi „zobrazovacou“ a „aplikačnou“ logikou nie je vždy ostrá
 
 - Pohľad je obyčajný PHP súbor, v ktorom môžete používať podmienky, cykly a funkcie PHP.
 - Pre čitateľnosť používajte alternatívnu syntax (`if :` … `endif`, `foreach :` … `endforeach`) a skrátený výpis `<?= ... ?>`.
-- Iný pohľad zvolíte druhým parametrom metódy `html()`, napr. `$this->html($data, 'form')`.
+- Iný pohľad zvolíte druhým parametrom metódy `html()`, napr. `$this->html($data, 'form')`, pohľad iného kontroléra poľom
+  `$this->html($data, ['Post', 'form'])`.
 - Opakujúce sa časti presuňte do samostatných súborov a vkladajte ich príkazom `require __DIR__ . '/...'`.
 - V pohľade je len zobrazovacia logika – dáta pripravuje kontrolér.
 

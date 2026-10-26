@@ -135,8 +135,9 @@ Množné číslo názvu tabuľky framework odvodzuje podľa pravidiel __anglick�
 nepravidelné tvary, napr. `Category` → `categories`, `Person` → `people`, `Address` → `addresses`. Pre slovenské názvy to však nefunguje: model
 `Prispevok` by hľadal tabuľku `prispevoks`. Modely, tabuľky aj stĺpce preto odporúčame pomenúvať po anglicky.
 
-Pri viacslovných názvoch modelov dávajte pozor na to, že sa názov pred vytvorením množného čísla prevedie na malé písmená. Model `BlogPost` preto
-štandardne hľadá tabuľku `blogposts`. Ak chcete tabuľku pomenovať inak, alebo sa názov stĺpca nezhoduje s názvom atribútu, môžete to v modeli
+Pri viacslovných názvoch modelov dávajte pozor na to, že predvolené konvencie (`DefaultConventions`) názov pred vytvorením množného čísla
+prevedú na malé písmená. Model `BlogPost` preto štandardne hľadá tabuľku `blogposts`. Ak v konfigurácii nastavíte `SnakeConventions`, slová sa
+oddelia podčiarnikom a model `BlogPost` hľadá tabuľku `blog_posts` (od verzie 3.1.0; staršie verzie aj tu hľadali `blogposts`). Ak chcete tabuľku pomenovať inak, alebo sa názov stĺpca nezhoduje s názvom atribútu, môžete to v modeli
 nastaviť pomocou statických atribútov `$tableName`, `$primaryKey` a `$columnsMap`. Podrobnosti nájdete v kapitole
 [Tvorba vlastných modelov](14-Tvorba-vlastných-modelov).
 
