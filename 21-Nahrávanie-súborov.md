@@ -79,6 +79,7 @@ Formulár, ktorý odosiela súbory, musí mať metódu _POST_ a atribút `enctyp
 ## Spracovanie v kontroléri
 
 Nahraný súbor získate metódou `$request->file('image')`, ktorá vráti inštanciu triedy `UploadedFile` (alebo `null`, ak formulár taký prvok neobsahoval).
+Ak prvok formulára umožňuje vybrať viac súborov, metóda vráti pole objektov `UploadedFile` (pozri [Viac súborov naraz](#viac-súborov-naraz)).
 Trieda poskytuje tieto metódy:
 
 | Metóda | Význam |
@@ -148,6 +149,57 @@ Dôležité zásady:
 * Pri zmazaní záznamu (akcia `delete`) zmažte aj súbor, napr. funkciou `unlink()`.
 * Ak formulár obsahuje chyby a zobrazí sa znova, používateľ musí súbor vybrať znova (prehliadač hodnotu poľa typu `file` nezachová).
 
+## Viac súborov naraz
+
+Ak chcete používateľovi umožniť vybrať viac súborov naraz (napr. fotky do galérie), pridajte prvku atribút `multiple` a za názov prvku
+hranaté zátvorky `[]`. Zátvorky povedia PHP, že má hodnoty uložiť do poľa (rovnako ako pri zaškrtávacích poliach, pozri
+[Spracovanie formulárov](20-Spracovanie-formulárov)):
+
+```html
+<form method="post" action="<?= $link->url('gallery.upload') ?>" enctype="multipart/form-data">
+    <input type="file" name="photos[]" accept="image/*" multiple>
+    <button type="submit" class="btn btn-primary">Nahrať</button>
+</form>
+```
+
+Metóda `$request->file('photos')` potom vráti __pole__ objektov `UploadedFile` – jeden pre každý vybraný súbor. Každý súbor skontrolujete a uložíte
+rovnako ako jeden súbor, len v cykle:
+
+```php
+    public function upload(Request $request): Response
+    {
+        $allowedTypes = ['image/jpeg' => 'jpg', 'image/png' => 'png', 'image/webp' => 'webp'];
+        $errors = [];
+        $stored = [];
+
+        foreach ($request->file('photos') ?? [] as $file) {
+            if ($file->getError() === UPLOAD_ERR_NO_FILE) {
+                continue; // používateľ nevybral žiadny súbor
+            }
+            if (!$file->isOk()) {
+                $errors[] = $file->getName() . ': ' . $file->getErrorMessage();
+                continue;
+            }
+            $type = mime_content_type($file->getFileTempPath());
+            if (!isset($allowedTypes[$type])) {
+                $errors[] = $file->getName() . ': povolené sú len obrázky JPG, PNG a WEBP.';
+                continue;
+            }
+            $fileName = bin2hex(random_bytes(16)) . '.' . $allowedTypes[$type];
+            if ($file->store(Configuration::UPLOAD_DIR . $fileName)) {
+                $stored[] = $fileName; // napr. uložte ako nový záznam modelu Photo
+            }
+        }
+        // ... zobrazenie chýb alebo presmerovanie ...
+    }
+```
+
+> __Poznámka:__ Ak používateľ nevyberie žiadny súbor, pole obsahuje jeden objekt s chybou `UPLOAD_ERR_NO_FILE`. Preto ho v cykle preskakujeme.
+> Podpora viacerých súborov v jednom prvku formulára je vo frameworku od verzie 3.1.0.
+
+> __Pozor!__ Limit `post_max_size` platí pre __celú__ žiadosť, teda pre súčet veľkostí všetkých súborov. PHP navyše obmedzuje aj počet súborov
+> v jednej žiadosti (nastavenie `max_file_uploads`, štandardne 20).
+
 ## Zobrazenie nahraného súboru
 
 URL adresu nahraného súboru vytvoríte metódou `asset()`:
@@ -166,8 +218,7 @@ URL adresu nahraného súboru vytvoríte metódou `asset()`:
 * PHP štandardne obmedzuje veľkosť nahrávaného súboru (nastavenie `upload_max_filesize`, zvyčajne 2 MB) a celej žiadosti (`post_max_size`, zvyčajne 8 MB).
   Ak je súbor väčší ako `upload_max_filesize`, metóda `isOk()` vráti `false`. Ak je väčšia celá žiadosť, PHP zahodí __všetky__ údaje z formulára a
   metóda `$request->post()` vráti prázdne pole.
-* Framework nepodporuje viac súborov v jednom prvku formulára (`<input type="file" name="images[]" multiple>`). Ak potrebujete nahrať viac súborov,
-  použite viac prvkov s rôznymi názvami.
+* Počet súborov v jednej žiadosti obmedzuje nastavenie `max_file_uploads` (štandardne 20). Súbory nad tento limit PHP potichu zahodí.
 
 ## Časté chyby
 
@@ -192,7 +243,8 @@ URL adresu nahraného súboru vytvoríte metódou `asset()`:
 
 - Formulár so súbormi musí mať metódu POST a `enctype="multipart/form-data"`.
 - PHP uloží nahraný súbor do dočasného súboru, ktorý po skončení žiadosti zmaže. Aplikácia ho musí presunúť metódou `store()`.
-- Nahraný súbor získate metódou `$request->file('názov')`, ktorá vráti objekt `UploadedFile`.
+- Nahraný súbor získate metódou `$request->file('názov')`, ktorá vráti objekt `UploadedFile`; pri prvku `name="photos[]" multiple` vráti pole
+  týchto objektov.
 - Overte kód chyby, veľkosť a skutočný typ súboru (`mime_content_type()`). Pôvodnému názvu a typu od prehliadača neverte.
 - Súbor uložte pod náhodným názvom do `public/uploads`, do databázy uložte len jeho názov a zobrazte ho pomocou `$link->asset()`.
 

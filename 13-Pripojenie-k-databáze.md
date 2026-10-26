@@ -113,7 +113,7 @@ __Singleton__ – počas spracovania jednej HTTP žiadosti existuje najviac jedn
     {
         if (self::$instance == null) {
             $db = new PDO(
-                'mysql:dbname=' . Configuration::DB_NAME . ';host=' . Configuration::DB_HOST,
+                'mysql:dbname=' . Configuration::DB_NAME . ';host=' . Configuration::DB_HOST . ';charset=utf8mb4',
                 Configuration::DB_USER,
                 Configuration::DB_PASS
             );
@@ -125,7 +125,10 @@ __Singleton__ – počas spracovania jednej HTTP žiadosti existuje najviac jedn
     }
 ```
 
-(Kód je mierne zjednodušený, v skutočnosti je obalený blokom `try`/`catch`.) Všimnite si dve nastavenia:
+(Kód je mierne zjednodušený, v skutočnosti je obalený blokom `try`/`catch`.) Všimnite si nastavenia spojenia:
+
+- `charset=utf8mb4` v reťazci DSN – komunikácia s databázou prebieha v kódovaní UTF-8 (vrátane 4-bajtových znakov, napr. emoji). Vďaka tomu
+  sa slovenská diakritika uloží a načíta správne aj na serveri, ktorý má iné predvolené kódovanie (napr. staršie inštalácie XAMPP).
 
 - `PDO::ERRMODE_EXCEPTION` – pri chybe v SQL príkaze PDO vyhodí výnimku, namiesto toho, aby ticho vrátilo `false`. Chyba sa tak neprehliadne.
 - `PDO::ATTR_EMULATE_PREPARES` – parametre pripravených príkazov dosadzuje do SQL príkazu priamo PDO. Framework to využíva pri ladení, aby vedel
@@ -153,7 +156,8 @@ sequenceDiagram
 
 ## Inicializácia databázy
 
-Docker konfigurácia umožňuje, aby sa pri prvom štarte DB servera spustili SQL skripty, ktoré sú umiestnené v adresári `docker/sql`. Tieto
+Docker konfigurácia umožňuje, aby sa pri prvom štarte DB servera spustili SQL skripty, ktoré sú umiestnené v adresári `docker/sql` (adresár je
+súčasťou repozitára frameworku, stačí doň vložiť vlastné skripty). Tieto
 súbory (jeden alebo viac) môžu obsahovať napr. príkazy na vytvorenie všetkých DB tabuliek a naplnenie tabuliek dátami. Ako pripraviť SQL skripty,
 pracovať s aplikáciou _Adminer_ a nastaviť pripojenie pri vlastnom web serveri, nájdete v kapitole
 [Práca s Dockerom a databázou](02-Práca-s-Dockerom-a-databázou).
@@ -161,7 +165,7 @@ pracovať s aplikáciou _Adminer_ a nastaviť pripojenie pri vlastnom web server
 ## Časté chyby
 
 Ak sa pripojenie nepodarí, framework vyhodí výnimku so správou, ktorá začína textom _Connection failed:_ a pokračuje chybovou hláškou databázy.
-Najčastejšie uvidíte tieto:
+Pôvodná výnimka `PDOException` (aj s kódom chyby) je dostupná cez metódu `getPrevious()`. Najčastejšie uvidíte tieto hlášky:
 
 | Hláška (skrátene) | Pravdepodobná príčina |
 |---|---|
