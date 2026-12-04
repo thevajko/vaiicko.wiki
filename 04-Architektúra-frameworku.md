@@ -134,7 +134,8 @@ Pozrime sa podrobnejšie, čo sa deje v metóde `App::run()`. Ak si chcete jedno
 3. __Zachytávanie výstupu.__ Metóda `run()` zapne vyrovnávaciu pamäť výstupu (funkcia `ob_start()`). Všetko, čo by sa odteraz vypísalo, sa
    neodošle hneď prehliadaču, ale uloží sa do pamäte.
 4. __Smerovanie.__ `Router` z parametrov `c` a `a` určí kontrolér a akciu. Overí, že názvy sú platné identifikátory, že trieda kontroléra existuje
-   a že má verejnú metódu s názvom akcie. Ak niečo z toho neplatí, vyhodí výnimku s kódom _404_.
+   a je potomkom `BaseController` a že má verejnú metódu s presne rovnakým názvom ako akcia (metódy zdedené od `BaseController` akciami nie
+   sú). Ak niečo z toho neplatí, vyhodí výnimku s kódom _404_.
 5. __Autorizácia.__ Aplikácia odovzdá kontroléru odkaz na seba (metóda `setApp()`) a zavolá jeho metódu `authorize()`. Ak vráti `false`,
    neprihlásený používateľ je presmerovaný na prihlasovaciu stránku (`LOGIN_URL`) a prihlásený dostane chybu _403 Forbidden_.
 6. __Vykonanie akcie.__ Zavolá sa metóda akcie s objektom `Request` ako parametrom. Akcia musí vrátiť objekt typu `Response`, inak nastane chyba.

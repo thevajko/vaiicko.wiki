@@ -135,7 +135,8 @@ __každej__ žiadosti pokúsi pripojiť k vývojovému prostrediu na porte __900
 ## Stránka sa nezobrazí alebo nefunguje
 
 * __Chyba 404__ – framework nenašiel kontrolér alebo akciu. Skontrolujte parametre `c` a `a` v URL adrese, názov súboru kontroléra (aj veľké a malé
-  písmená) a to, či je metóda akcie `public`. Pri zapnutom `SHOW_EXCEPTION_DETAILS` framework pod chybou vypíše aj presný dôvod.
+  písmená), to, či je metóda akcie `public` (a nie `static`), a či sa názov akcie v parametri `a` zhoduje s názvom metódy presne, vrátane veľkosti
+  písmen. Pri zapnutom `SHOW_EXCEPTION_DETAILS` framework pod chybou vypíše aj presný dôvod.
 * __JavaScript nefunguje, štýly alebo obrázky sa nenačítajú__ – otvorte konzolu vo vývojárskych nástrojoch prehliadača (F12) a pozrite si chybové
   hlásenia. Ak máte zapnutú ochranu _Content Security Policy_ a v konzole je hlásenie „Refused to ... because it violates the following Content
   Security Policy directive“ (bez predpony `[Report Only]`), zdroj zablokovala práve ona. Hlásenia s predponou `[Report Only]` nič neblokujú,
@@ -145,6 +146,8 @@ __každej__ žiadosti pokúsi pripojiť k vývojovému prostrediu na porte __900
 ## Ladenie SQL dopytov a chýb
 
 * Ak potrebujete vidieť, aké SQL dopyty framework vykonal, použite nastavenie `SHOW_SQL_QUERY` (pozri [Ladenie SQL dopytov](19-Ladenie-SQL-dopytov)).
+  Výpis sa pripája len k HTML stránkam a presmerovaniam, odpovede vo formáte JSON zostanú neporušené. Ak potrebujete vidieť dopyty akcie API, môžete
+  dočasne pridať do JSON odpovede výsledok metódy `Framework\DB\Connection::getQueryLog()`.
 * Pri chybe framework zobrazí jej popis, súbor a riadok, kde vznikla, ak je zapnuté `SHOW_EXCEPTION_DETAILS` (pozri [Ošetrovanie chýb](23-Ošetrovanie-chýb)).
   Pozorne si prečítajte celý výpis. Pod hlavnou chybou sú vypísané aj pôvodné výnimky (napr. `PDOException`), v ktorých je často skutočná príčina chyby.
 * Pri ladení AJAX volaní použite vývojárske nástroje prehliadača (klávesa F12), kartu _Network_ (Sieť). Uvidíte tam každú žiadosť, jej parametre aj

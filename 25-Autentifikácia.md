@@ -47,13 +47,17 @@ sequenceDiagram
     P->>S: POST ?c=auth&a=login (login, heslo)
     S->>DB: nájdi používateľa podľa loginu
     DB-->>S: záznam s hashom hesla (overí ho password_verify())
-    S->>SE: uloženie identity pod identifikátorom PHPSESSID
-    S-->>P: presmerovanie + cookie PHPSESSID
+    S->>SE: nový identifikátor session (regenerateId()) a uloženie identity
+    S-->>P: presmerovanie (302) + cookie s novým PHPSESSID
     P->>S: GET ?c=admin (cookie PHPSESSID)
     S->>SE: načítanie údajov podľa PHPSESSID
     SE-->>S: identita – používateľ je prihlásený
     S-->>P: 200 OK (stránka administrácie)
 ```
+
+Všimnite si, že pri prihlásení framework identifikátor session __zmení__. Prehliadač teda po prihlásení dostane iný `PHPSESSID`, než mal
+pred ním. Prípadný identifikátor, ktorý niekto poznal (alebo podstrčil) ešte pred prihlásením, je tak bezcenný (útok _session fixation_, pozri
+[Bezpečnosť](27-Bezpečnosť)).
 
 > __Dôležité:__ Kto pozná identifikátor session, je pre aplikáciu prihláseným používateľom. Identifikátor je preto rovnako citlivý údaj ako
 > heslo. Preto napr. aplikácia nesmie mať zraniteľnosť XSS, cez ktorú by útočník mohol cookie ukradnúť (pozri [Bezpečnosť](27-Bezpečnosť)).
@@ -110,7 +114,7 @@ Rozdelenie zodpovedností medzi triedami je takéto:
 | Trieda / rozhranie | Zodpovednosť |
 |---|---|
 | `IAuthenticator` | Rozhranie s metódami `login()`, `logout()` a `getUser()`. Akúkoľvek triedu, ktorá ho implementuje, je možné nastaviť do `AUTH_CLASS`. |
-| `SessionAuthenticator` | Abstraktná trieda, ktorá rieši všetku prácu so session: pri úspešnom prihlásení uloží identitu do session, pri odhlásení session zruší. |
+| `SessionAuthenticator` | Abstraktná trieda, ktorá rieši všetku prácu so session: pri úspešnom prihlásení vygeneruje nový identifikátor session (`Session::regenerateId()`) a uloží do nej identitu, pri odhlásení session zruší. |
 | `DummyAuthenticator` | Vzorový potomok – implementuje len samotné overenie loginu a hesla (metódu `authenticate()`). |
 | `IIdentity` | Rozhranie pre objekt, ktorý reprezentuje prihláseného používateľa. Vyžaduje jedinú metódu `getName()`. |
 | `AppUser` | Obal nad identitou, ktorý dostanete v kontroléri a v pohľade. Funguje aj vtedy, keď nikto prihlásený nie je. |
@@ -285,7 +289,7 @@ public function authorize(Request $request, string $action): bool
 ```
 
 Návratová hodnota metódy bude `true` alebo `false`, podľa toho, či sa akcia (všetky akcie) majú vykonať, alebo nie. Ak sa neprihlásený používateľ pokúsi
-pristúpiť na akciu, ktorá nie je povolená, framework ho presmeruje na stránku s prihlásením (adresa z konštanty `LOGIN_URL`). Ak je používateľ prihlásený
+pristúpiť na akciu, ktorá nie je povolená, framework ho presmeruje na stránku s prihlásením (adresa z konštanty `LOGIN_URL`, stavový kód 302). Ak je používateľ prihlásený
 a akcia mu nie je povolená, framework vráti chybu _403 - Forbidden_. Podrobnejšie sa rozhodovaniu o prístupe venuje kapitola [Autorizácia](26-Autorizácia).
 
 ## Registrácia používateľa
