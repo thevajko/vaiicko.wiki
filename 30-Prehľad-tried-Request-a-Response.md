@@ -52,11 +52,11 @@ Inštanciu triedy `Framework\Http\Request` dostane každá akcia kontroléra ako
 | `hasValue($kľúč)` | `true`, ak parameter existuje v POST alebo GET. |
 | `get($kľúč)` | Hodnota GET parametra (z URL adresy). Bez parametra vráti pole všetkých GET parametrov. |
 | `post($kľúč)` | Hodnota POST parametra (z formulára). Bez parametra vráti pole všetkých POST parametrov. |
-| `file($kľúč)` | Nahraný súbor ako `UploadedFile`, alebo `null`. Pri viacerých súboroch v jednom poli formulára (`name="photos[]" multiple`) pole objektov `UploadedFile`. Bez parametra vráti všetky nahrané súbory. Pozri [Nahrávanie súborov](21-Nahrávanie-súborov). |
+| `file($kľúč)` | Nahraný súbor ako `UploadedFile`, alebo `null`. Pozri [Nahrávanie súborov](21-Nahrávanie-súborov). |
 | `cookie($kľúč)` | Hodnota cookie, alebo `null`. Pozri [Session a cookies](22-Session-a-cookies). |
 | `json()` | Telo žiadosti dekódované z JSON (objekty ako `stdClass`). Pri neplatnom JSON vyhodí `JsonException`. |
 | `server($kľúč)` | Hodnota z poľa `$_SERVER`, napr. `server('REQUEST_METHOD')`, `server('REQUEST_URI')`, `server('HTTP_USER_AGENT')`. |
-| `getBaseUrl()` | Absolútna URL adresa vstupného skriptu, napr. `http://localhost/index.php` (pri HTTPS začína `https://`). |
+| `getBaseUrl()` | Absolútna URL adresa vstupného skriptu, napr. `http://localhost/index.php`. |
 
 ### Informácie o žiadosti
 
@@ -64,9 +64,8 @@ Inštanciu triedy `Framework\Http\Request` dostane každá akcia kontroléra ako
 |---|---|
 | `isGet()` | žiadosť bola odoslaná metódou GET. |
 | `isPost()` | žiadosť bola odoslaná metódou POST. |
-| `isJson()` | telo žiadosti je vo formáte JSON (hlavička `Content-Type: application/json`, parametre ako `; charset=utf-8` sa ignorujú). |
-| `wantsJson()` | klient chce odpoveď vo formáte JSON (hlavička `Accept` obsahuje `application/json`, aj v zozname, napr. `application/json, text/plain`). |
-| `isHttps()` | žiadosť prišla cez šifrované spojenie HTTPS. |
+| `isJson()` | telo žiadosti je vo formáte JSON (hlavička `Content-Type: application/json`). |
+| `wantsJson()` | klient chce odpoveď vo formáte JSON (hlavička `Accept: application/json`). |
 | `isAjax()` | žiadosť obsahuje hlavičku `X-Requested-With: XMLHttpRequest` (posiela ju napr. knižnica jQuery, funkcia `fetch()` nie). |
 
 Zistenie inej HTTP metódy (PUT, DELETE, ...): `$request->server('REQUEST_METHOD') === 'DELETE'`.
@@ -74,6 +73,9 @@ Zistenie inej HTTP metódy (PUT, DELETE, ...): `$request->server('REQUEST_METHOD
 > __Kedy `value()` a kedy `get()` / `post()`?__ Metóda `value()` je pohodlná, keď vám nezáleží na tom, odkiaľ hodnota prišla (napr. `id`, ktoré
 > môže byť v odkaze aj v skrytom poli formulára). Ak však akcia mení dáta, je presnejšie čítať ich metódou `post()` – hodnota z URL adresy
 > sa potom omylom nepoužije. Ak parameter s rovnakým názvom existuje v POST aj v GET, `value()` vráti hodnotu z POST.
+
+> __Pozor!__ Metódy `isJson()` a `wantsJson()` porovnávajú hlavičku s hodnotou `application/json` presne. Hlavička
+> `Content-Type: application/json; charset=utf-8` alebo `Accept: application/json, text/plain` preto podmienku nesplní.
 
 > __Pozor!__ Všetky hodnoty z `get()`, `post()` a `value()` sú reťazce (alebo `null`, prípadne pole pri názvoch parametrov typu `tags[]`).
 > Číselné identifikátory preto pretypujte, napr. `(int)$request->value('id')`, a textové vstupy pred uložením overte (pozri
@@ -95,11 +97,10 @@ Metódy spoločné pre všetky odpovede:
 | Metóda | Význam |
 |---|---|
 | `setStatusCode($kód)` | Nastaví HTTP stavový kód odpovede a vráti odpoveď, takže volania je možné reťaziť: `return $this->json($post)->setStatusCode(201);` |
-| `setCookie($názov, $hodnota, $platnosť, $cesta, ...)` | Nastaví cookie (parametre ako PHP funkcia `setcookie()`). Namiesto platnosti môže tretí parameter obsahovať pole volieb (`expires`, `path`, `domain`, `secure`, `httponly`, `samesite`). Vráti `bool`, nie odpoveď. |
+| `setCookie($názov, $hodnota, $platnosť, $cesta, ...)` | Nastaví cookie (parametre ako PHP funkcia `setcookie()`). Vráti `bool`, nie odpoveď. |
 
-> __Poznámka:__ `RedirectResponse` štandardne používa stavový kód _302 Found_ (dočasné presmerovanie, ktoré si prehliadač nezapamätá). Ak chcete
-> iný kód, napr. významovo presný _303 See Other_ po spracovaní formulára, nastavte ho: `return $this->redirect($this->url('post.index'))->setStatusCode(303);`
-> Do verzie 3.1.0 bol predvoleným kódom _301 Moved Permanently_.
+> __Poznámka:__ `RedirectResponse` štandardne používa stavový kód _301 Moved Permanently_. Pri presmerovaní po spracovaní formulára je významovo
+> správnejší kód _303 See Other_, ktorý môžete nastaviť: `return $this->redirect($this->url('post.index'))->setStatusCode(303);`
 
 > __Poznámka:__ Chyby nevracajte ako odpoveď, ale vyhoďte výnimku `Framework\Http\HttpException` s HTTP stavovým kódom, napr.
 > `throw new HttpException(404);`. Framework z nej vytvorí chybovú stránku alebo JSON (pozri [Ošetrovanie chýb](23-Ošetrovanie-chýb)).
@@ -110,17 +111,13 @@ Trieda `Framework\Core\BaseController`, z ktorej dedia všetky kontroléry, posk
 
 | Metóda / atribút | Význam |
 |---|---|
-| `html($dáta = [], $pohľad = null)` | Vytvorí `ViewResponse`. Bez názvu pohľadu sa použije pohľad s názvom akcie. Pohľad iného kontroléra zadáte poľom, napr. `['Post', 'form']`. |
+| `html($dáta = [], $pohľad = null)` | Vytvorí `ViewResponse`. Bez názvu pohľadu sa použije pohľad s názvom akcie. |
 | `json($dáta)` | Vytvorí `JsonResponse`. |
 | `redirect($url)` | Vytvorí `RedirectResponse`. |
 | `url($cieľ, $parametre = [], $absolútna = false, $pripojiťParametre = false)` | Vytvorí URL adresu akcie (pozri [Vytváranie URL adries](09-Vytváranie-URL-adries)). |
 | `authorize($request, $akcia)` | Rozhoduje, či sa akcia môže vykonať (pozri [Autorizácia](26-Autorizácia)). Štandardne vráti `true`. |
 | `$this->user` | Aktuálny používateľ (`AppUser`): `isLoggedIn()`, `getName()`, `getIdentity()` a metódy identity. |
 | `$this->app` | Inštancia aplikácie: `getSession()`, `getAuthenticator()`, `getRequest()`, `getLinkGenerator()`. |
-
-Objekt `Framework\Http\Session`, ktorý vráti `$this->app->getSession()`, má metódy `get()`, `set()`, `hasKey()`, `remove()`, `clear()`,
-`destroy()` a `regenerateId()` (nový identifikátor session pri zachovaní údajov; framework ho volá sám po prihlásení). Pozri
-[Session a cookies](22-Session-a-cookies).
 
 ## Premenné dostupné v pohľadoch
 

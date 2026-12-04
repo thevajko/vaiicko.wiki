@@ -34,7 +34,7 @@ __stavovým kódom zo skupiny 3xx__ a hlavičkou `Location`, ktorá obsahuje nov
 napríklad takto:
 
 ```http
-HTTP/1.1 302 Found
+HTTP/1.1 301 Moved Permanently
 Location: ?c=post&a=index
 Content-Length: 0
 ```
@@ -50,7 +50,7 @@ Najčastejšie stavové kódy presmerovania sú:
 | Kód | Názov | Význam |
 |-----|-------|--------|
 | `301` | _Moved Permanently_ | Zdroj sa natrvalo presunul. Prehliadač si presmerovanie môže zapamätať (uložiť do vyrovnávacej pamäte). |
-| `302` | _Found_ | Dočasné presmerovanie, prehliadač si ho nepamätá. Historicky najpoužívanejší kód, vo Vaííčku predvolený. |
+| `302` | _Found_ | Dočasné presmerovanie. Historicky najpoužívanejší kód. |
 | `303` | _See Other_ | Výsledok nájdeš na inej adrese, vypýtaj si ho metódou `GET`. Významovo presne zodpovedá presmerovaniu po odoslaní formulára. |
 | `307` | _Temporary Redirect_ | Dočasné presmerovanie, pri ktorom prehliadač __zachová__ pôvodnú HTTP metódu (napr. `POST`). |
 
@@ -112,19 +112,17 @@ adresy a cieľová akcia si ich prečíta z objektu `Request`, rovnako ako pri a
 
 ### Presmerovanie s konkrétnym stavovým kódom
 
-Trieda `RedirectResponse` štandardne používa stavový kód `302 Found`, teda dočasné presmerovanie. Ten vyhovuje vo väčšine situácií. Ak chcete
-použiť iný kód, napríklad významovo presnejší `303 See Other` pri presmerovaní po spracovaní formulára, nastavte ho metódou `setStatusCode()`.
-Metóda vracia samotnú odpoveď, takže ju môžete zreťaziť priamo v príkaze `return`:
+Trieda `RedirectResponse` štandardne používa stavový kód `301 Moved Permanently`. Ak chcete použiť iný kód, napríklad významovo správnejší
+`303 See Other` pri presmerovaní po spracovaní formulára, nastavte ho metódou `setStatusCode()`. Metóda vracia samotnú odpoveď, takže ju môžete
+zreťaziť priamo v príkaze `return`:
 
 ```php
         return $this->redirect($this->url('post.index'))->setStatusCode(303);
 ```
 
-> __Poznámka:__ Kód `301` hovorí prehliadaču, že presun je _trvalý_, a prehliadač si ho preto môže zapamätať a pri ďalšej návšteve pôvodnej
-> adresy už server vôbec neosloviť. Ak by akcia pri ďalšom volaní presmerovať nemala (napr. sa správa inak pre prihláseného a neprihláseného
-> používateľa), zapamätané presmerovanie by spôsobilo nečakané správanie. Kód `301` preto použite len vtedy, keď sa stránka naozaj natrvalo
-> presunula na inú adresu. Pre presmerovania, ktoré sú výsledkom nejakej činnosti, sú správne kódy `302` alebo `303`. (Framework do verzie
-> 3.0.x používal predvolene kód `301`, od verzie 3.1.0 používa `302`.)
+> __Poznámka:__ Kód `301` hovorí prehliadaču, že presun je _trvalý_, a prehliadač si ho preto môže zapamätať. Ak by akcia pri ďalšom volaní
+> presmerovať nemala (napr. sa správa inak pre prihláseného a neprihláseného používateľa), zapamätané presmerovanie by mohlo spôsobiť
+> nečakané správanie. Pre presmerovania, ktoré sú výsledkom nejakej činnosti, preto odporúčame používať kód `302` alebo `303`.
 
 ## Vzor Post/Redirect/Get
 
@@ -171,9 +169,6 @@ V kóde to vyzerá takto (zjednodušene, kompletný príklad aj s overením vstu
     }
 ```
 
-Volanie `setStatusCode(303)` je tu nepovinné. Vzor PRG funguje aj s predvoleným kódom `302`, pretože prehliadače po ňom cieľovú adresu
-tiež načítajú metódou `GET`. Kód `303` to však hovorí výslovne, preto je významovo presnejší.
-
 > __Pozor!__ Presmerúva sa len po __úspešnom__ spracovaní. Ak dáta z formulára nie sú platné (napr. chýba povinná položka), akcia
 > zvyčajne presmerovanie nepoužije, ale znovu zobrazí formulár metódou `html()` aj s chybovými hláškami a už vyplnenými hodnotami. Inak by
 > používateľ prišiel o všetko, čo do formulára napísal.
@@ -201,8 +196,7 @@ tiež načítajú metódou `GET`. Kód `303` to však hovorí výslovne, preto j
 
 - Presmerovanie je odpoveď so stavovým kódom 3xx a hlavičkou `Location`, na základe ktorej prehliadač automaticky pošle __novú__ žiadosť.
 - Vo Vaííčku presmerujete akciu príkazom `return $this->redirect($this->url('kontroler.akcia'));`.
-- Framework štandardne posiela kód `302` (dočasné presmerovanie). Iný kód nastavíte metódou `setStatusCode()`, po spracovaní formulára je
-  významovo najpresnejší kód `303`.
+- Stavový kód zmeníte metódou `setStatusCode()`, po spracovaní formulára je vhodný kód `303`.
 - Po úspešnom spracovaní dát z formulára vždy presmerujte (vzor Post/Redirect/Get), aby obnovenie stránky neodoslalo dáta znovu.
 
 ## Otázky a úlohy na precvičenie
@@ -211,7 +205,6 @@ tiež načítajú metódou `GET`. Kód `303` to však hovorí výslovne, preto j
    _Network_ vývojárskych nástrojov.
 2. Vytvorte v kontroléri `HomeController` akciu `old`, ktorá presmeruje na akciu `contact`. Potom ju upravte tak, aby presmerovala na
    stránku fakulty `https://www.fri.uniza.sk`.
-3. Vysvetlite vlastnými slovami, prečo sa pri presmerovaní po odoslaní formulára nepoužíva kód `301`, ale `302` alebo `303`. Čím sa líšia
-   kódy `302` a `303`?
+3. Vysvetlite vlastnými slovami, prečo je pri presmerovaní po odoslaní formulára vhodnejší kód `303` ako `301`.
 4. Vytvorte akciu, ktorá prijme GET parameter `id` a presmeruje na akciu `detail` tak, aby sa hodnota parametra zachovala.
 5. Čo sa stane, ak používateľ po odoslaní formulára stlačí `F5` v aplikácii, ktorá vzor Post/Redirect/Get nepoužíva? Skúste si to.

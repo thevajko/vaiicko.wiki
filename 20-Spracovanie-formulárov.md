@@ -69,8 +69,6 @@ Prehľad všetkých metód nájdete v článku [Prehľad tried Request a Respons
 
 Posledný krok je dôležitý. Ak by akcia `save` po uložení priamo zobrazila pohľad, používateľ by obnovením stránky (F5) formulár odoslal znova a záznam
 by sa uložil dvakrát. Tento postup sa nazýva _Post/Redirect/Get_ a podrobne je vysvetlený v článku [Presmerovanie akcie](10-Presmerovanie-akcie).
-Metóda `redirect()` posiela stavový kód `302 Found`, po ktorom prehliadač načíta cieľovú stránku metódou _GET_. Ak chcete byť významovo presnejší,
-môžete použiť kód `303 See Other`: `return $this->redirect($this->url('post.index'))->setStatusCode(303);`.
 
 Celý tok žiadostí pri úspešnom aj neúspešnom odoslaní formulára zobrazuje nasledujúci diagram:
 
@@ -85,7 +83,7 @@ sequenceDiagram
     S-->>P: 200 OK (validácia zlyhala: formulár s chybou)
     P->>S: POST ?c=post&a=save (text je vyplnený)
     S->>D: validácia OK, INSERT príspevku
-    S-->>P: 302 Found, Location: ?c=post&a=index
+    S-->>P: presmerovanie, Location: ?c=post&a=index
     P->>S: GET ?c=post&a=index
     S-->>P: 200 OK (zoznam príspevkov)
 ```

@@ -34,33 +34,19 @@ $post->setText($request->value('text'));
 $post->save();
 ```
 
-Framework zostaví príkaz `INSERT` zo stĺpcov, ktorých atribúty majú v modeli nastavenú hodnotu (nie `null`), a hodnoty pošle ako pomenované
-parametre pripraveného príkazu:
+Framework zostaví príkaz `INSERT` so __všetkými__ stĺpcami tabuľky a hodnoty pošle ako pomenované parametre pripraveného príkazu:
 
 ```sql
-INSERT INTO `posts` (`text`) VALUES (:text)
+INSERT INTO `posts` (`id`,`text`) VALUES (:id,:text)
 ```
 
-Primárny kľúč `id` má v novom modeli hodnotu `null`, a preto sa do príkazu vôbec nedostane – databáza použije ďalšiu hodnotu z `AUTO_INCREMENT`.
-Po uložení nového modelu framework do atribútu s primárnym kľúčom automaticky doplní hodnotu, ktorú vygeneroval DB server. Hneď po volaní
-`save()` teda môžete použiť `$post->getId()`, napr. na presmerovanie na detail práve vytvoreného príspevku.
+Primárny kľúč `id` má v novom modeli hodnotu `null`, a tak databáza použije ďalšiu hodnotu z `AUTO_INCREMENT`. Po uložení nového modelu framework
+do atribútu s primárnym kľúčom automaticky doplní hodnotu, ktorú vygeneroval DB server. Hneď po volaní `save()` teda môžete použiť
+`$post->getId()`, napr. na presmerovanie na detail práve vytvoreného príspevku.
 
-### Predvolené hodnoty stĺpcov (DEFAULT)
-
-To, že sa stĺpce s hodnotou `null` do príkazu `INSERT` nezaradia, má praktický význam: databáza pre ne použije __predvolenú hodnotu__ stĺpca
-(`DEFAULT`). Ak má napr. tabuľka `users` stĺpec `role VARCHAR(20) NOT NULL DEFAULT 'user'` a vy atribút `role` v modeli nenastavíte, nový
-používateľ dostane rolu `user`. Podobne stĺpec `created_at DATETIME DEFAULT CURRENT_TIMESTAMP` dostane aktuálny dátum a čas.
-
-Hodnoty, ktoré takto doplnila databáza, framework hneď po vložení __načíta späť__ do modelu. Po volaní `save()` preto `$user->getRole()` vráti
-`'user'` a ďalšie volanie `save()` (už príkazom `UPDATE`) predvolenú hodnotu neprepíše na `NULL`.
-
-> __Pozor!__ Pri vkladaní nového záznamu znamená `null` v atribúte „nechaj hodnotu na databázu“. Do stĺpca, ktorý má `DEFAULT`, preto pri
-> `INSERT` nemôžete explicitne uložiť `NULL` – vždy sa použije predvolená hodnota. Ak stĺpec `DEFAULT` nemá a nepovoľuje `NULL`, databáza príkaz
-> odmietne s chybou _Field '...' doesn't have a default value_ (kód 1364). Pri úprave existujúceho záznamu (`UPDATE`) sa naopak ukladajú všetky
-> stĺpce, takže hodnotu `null` uložíte ako `NULL`.
-
-> __Poznámka:__ Toto správanie platí od verzie frameworku 3.1.0. Staršie verzie vkladali všetky stĺpce vrátane `NULL`, a predvolené hodnoty
-> z databázy sa preto neuplatnili.
+> __Pozor!__ Keďže sa vkladajú všetky stĺpce, atribút s hodnotou `null` sa do databázy pošle ako `NULL` – predvolená hodnota stĺpca (`DEFAULT`)
+> sa v takom prípade __nepoužije__. Ak má napr. stĺpec `role` definíciu `NOT NULL DEFAULT 'user'` a v modeli ho nenastavíte, databáza príkaz
+> odmietne s chybou _Column 'role' cannot be null_. Predvolenú hodnotu preto uveďte aj v modeli: `protected ?string $role = 'user';`.
 
 ## Naplnenie modelu z formulára metódou setFromRequest()
 
@@ -131,8 +117,7 @@ UPDATE `posts` SET `id`=:id,`text`=:text WHERE `id`=:__pk
 
 > __Poznámka:__ Ako framework vie, či má ukladať nový záznam, alebo zmeniť existujúci, keď volá rovnakú metódu `save()`? Na tento účel používa
 > privátny atribút `$_dbId` v triede `Framework\Core\Model`, ktorý sa nastaví pri načítaní modelu z DB a tiež po vložení nového modelu metódou
-> `save()` – bez ohľadu na to, či primárny kľúč vygenerovala databáza, alebo ste ho nastavili ručne. Podmienka v príkaze `UPDATE` používa práve
-> túto zapamätanú hodnotu. Po zmazaní modelu metódou `delete()` sa `$_dbId` vynuluje (pozri [Zmazanie dát modelu z DB](17-Zmazanie-dát-modelu-z-DB)).
+> `save()`, ak primárny kľúč vygenerovala databáza. Podmienka v príkaze `UPDATE` používa práve túto zapamätanú hodnotu.
 
 ```mermaid
 sequenceDiagram
@@ -141,10 +126,8 @@ sequenceDiagram
     participant D as Databáza
     K->>M: save()
     alt model nebol načítaný z DB (_dbId je null)
-        M->>D: INSERT INTO posts (stĺpce bez null) VALUES (...)
+        M->>D: INSERT INTO posts (...) VALUES (...)
         D-->>M: nové id (AUTO_INCREMENT)
-        M->>D: SELECT stĺpcov s DEFAULT (ak nejaké chýbali)
-        D-->>M: hodnoty doplnené databázou
     else model bol načítaný z DB
         M->>D: UPDATE posts SET ... WHERE id = _dbId
     end
@@ -176,10 +159,8 @@ if (is_null($post)) {
 Viac o spôsobe ošetrovania chýb vo frameworku sa dozviete v článku [Ošetrovanie chýb](23-Ošetrovanie-chýb).
 
 > __Existencia nestačí.__ To, že záznam existuje, ešte neznamená, že ho smie používateľ meniť. Ak príspevky patria konkrétnym používateľom,
-> skontrolujte aj vlastníka: `$this->user->isLoggedIn() && $post->getUserId() === $this->user->getId()`. Inak by stačilo zmeniť v URL adrese
-> číslo `id` a upraviť cudzí príspevok. Vlastníka porovnávame podľa cudzieho kľúča `userId` a identifikátora prihláseného používateľa (identitou
-> je model `User` z kapitoly [Autentifikácia](25-Autentifikácia)), nie podľa mena – identifikátor je jedinečný a nemení sa, kým meno si používateľ
-> môže zmeniť alebo ho môžu mať dvaja používatelia rovnaké. Viac v kapitolách [Autorizácia](26-Autorizácia) a [Bezpečnosť](27-Bezpečnosť).
+> skontrolujte aj vlastníka, napr. `$post->getUserId() === $this->user->getId()`. Inak by stačilo zmeniť v URL adrese číslo `id` a upraviť
+> cudzí príspevok. Viac v kapitolách [Autorizácia](26-Autorizácia) a [Bezpečnosť](27-Bezpečnosť).
 
 ## Príklad: akcia na pridanie aj úpravu
 
@@ -281,10 +262,7 @@ kľúč v položkách.
   _Call to a member function save() on null_.
 - __Nový objekt namiesto načítaného.__ Pri úprave záznamu vytvorenie `new Post()` s nastaveným `id` nevedie k príkazu `UPDATE`, ale k pokusu
   o `INSERT`.
-- __Povinný stĺpec bez hodnoty.__ Atribút, ktorý pri vkladaní nenastavíte, sa do príkazu `INSERT` nezaradí. Ak stĺpec nemá `DEFAULT` a je
-  `NOT NULL`, databáza ohlási chybu 1364 _Field '...' doesn't have a default value_. Hodnotu nastavte v kontroléri, alebo stĺpcu doplňte `DEFAULT`.
-- __Očakávanie `NULL` namiesto `DEFAULT`.__ Pri vkladaní nového záznamu sa do stĺpca s `DEFAULT` nedá uložiť `NULL` – atribút s hodnotou `null`
-  znamená „použi predvolenú hodnotu“.
+- __Chýbajúca predvolená hodnota v modeli.__ Atribút, ktorý nenastavíte, sa uloží ako `NULL`, a to aj vtedy, keď má stĺpec v databáze `DEFAULT`.
 - __Prázdny reťazec v číselnom atribúte.__ Prázdne pole formulára pošle `''` a priradenie do atribútu `?int` skončí chybou. Hodnotu pred priradením
   skontrolujte a pretypujte.
 - __Ukladanie bez validácie.__ Framework uloží čokoľvek, čo databáza prijme. Za to, či sú dáta zmysluplné (napr. neprázdny text, platný e-mail),
@@ -293,9 +271,7 @@ kľúč v položkách.
 
 ## Zhrnutie
 
-- Metóda `save()` uloží nový model príkazom `INSERT` a model načítaný z databázy (alebo už raz uložený) príkazom `UPDATE`; rozhoduje o tom interný
-  atribút `$_dbId`.
-- Pri vkladaní sa atribúty s hodnotou `null` vynechajú, takže sa uplatnia predvolené hodnoty stĺpcov (`DEFAULT`) a framework ich načíta späť do modelu.
+- Metóda `save()` uloží nový model príkazom `INSERT` a model načítaný z databázy príkazom `UPDATE`; rozhoduje o tom interný atribút `$_dbId`.
 - Po vložení nového modelu framework doplní do atribútu primárneho kľúča hodnotu vygenerovanú databázou.
 - `setFromRequest()` naplní model z formulára, ale len atribúty uvedené v `$fillable` alebo v zozname pri volaní – ochrana pred hromadným priradením.
 - Pred úpravou vždy over existenciu záznamu (a oprávnenie používateľa), pred uložením vždy validuj dáta.
@@ -304,8 +280,8 @@ kľúč v položkách.
 ## Otázky a úlohy na precvičenie
 
 1. Vytvorte akcie `add` a `save` pre model `Post` a overte, že po uložení nového príspevku vráti `$post->getId()` vygenerované číslo.
-2. Pridajte do tabuľky `posts` stĺpec `createdAt DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP` a atribút `createdAt` do modelu. Overte, že po
-   uložení nového príspevku vráti `getCreatedAt()` čas doplnený databázou. Zmení sa dátum vytvorenia pri úprave príspevku?
+2. Pridajte do tabuľky `posts` stĺpec `createdAt DATETIME NOT NULL` a upravte ukladanie tak, aby sa pri vytvorení príspevku nastavil aktuálny dátum
+   a čas. Ako zabezpečíte, aby sa pri úprave príspevku dátum vytvorenia nezmenil?
 3. Vyskúšajte útok hromadným priradením: vo vývojárskych nástrojoch pridajte do formulára pole `userId` a odošlite ho. Čo sa stane, ak model
    nemá `$fillable`, a čo, ak ho má?
 4. Prečo framework pri úprave záznamu nepoužije hodnotu `id` z formulára priamo, ale vyžaduje načítanie modelu metódou `getOne()`?

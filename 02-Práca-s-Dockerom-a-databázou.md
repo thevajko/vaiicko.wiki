@@ -94,8 +94,7 @@ Oficiálny obraz _MariaDB_ pri štarte kontroluje, či už má databázu inicial
 používateľa podľa premenných prostredia a potom vykoná všetky skripty, ktoré nájde v adresári `/docker-entrypoint-initdb.d`. Pri ďalších
 štartoch už je databáza inicializovaná, a tak sa skripty nespúšťajú.
 
-> __Poznámka:__ Adresár `docker/sql` je v repozitári frameworku pripravený prázdny (obsahuje len súbor `.gitkeep`, vďaka ktorému ho _git_
-> uchováva). Svoje skripty doň vložte pred prvým spustením kontajnerov.
+> __Poznámka:__ Adresár `docker/sql` nie je súčasťou repozitára frameworku. Pred prvým spustením si ho vytvorte a vložte doň svoje skripty.
 
 Príklad skriptu `docker/sql/01-schema.sql`:
 
@@ -209,7 +208,7 @@ V tomto prípade beží databázový server priamo na vašom počítači, preto 
 
 ## Otázky a úlohy na precvičenie
 
-1. Vložte do adresára `docker/sql` skripty z tejto kapitoly. Zmažte a znova vytvorte kontajnery a v _Admineri_ overte, že tabuľky aj dáta existujú.
+1. Vytvorte adresár `docker/sql` so skriptmi z tejto kapitoly. Zmažte a znova vytvorte kontajnery a v _Admineri_ overte, že tabuľky aj dáta existujú.
 2. Pridajte v _Admineri_ do tabuľky `posts` nový záznam. Kontajnery zastavte a znova spustite (`stop`, `start`). Je záznam stále v databáze? Čo sa
    stane po príkazoch `down` a `up -d`?
 3. Vysvetlite, prečo sa PHP aplikácia pripája k serveru `db`, ale databázový nástroj vo vašom vývojovom prostredí k serveru `127.0.0.1`.

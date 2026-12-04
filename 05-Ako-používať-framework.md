@@ -108,14 +108,10 @@ na niektoré z nich:
 | `http://localhost/?c=Products` | chyba _404 Not Found_ – kontrolér `ProductsController` neexistuje |
 | `http://localhost/?a=about` | chyba _404 Not Found_ – akcia `about` v kontroléri `Home` neexistuje |
 | `http://localhost/?a=html` | chyba _404 Not Found_ – metóda `html()` nie je verejná, nie je to akcia |
-| `http://localhost/?a=Contact` | chyba _404 Not Found_ – názov akcie sa musí s názvom metódy `contact()` zhodovať presne, vrátane veľkosti písmen |
-| `http://localhost/?a=authorize` | chyba _404 Not Found_ – verejná metóda predka `BaseController` nie je akcia |
 
 ## Čo sa stane, ak kontrolér alebo akcia neexistuje?
 
-Ak súbor s triedou kontroléra neexistuje, alebo kontrolér nemá verejnú metódu s názvom akcie, framework zobrazí chybu _404 - Not Found_. Názov
-akcie v URL adrese sa musí s názvom metódy zhodovať __presne, vrátane veľkých a malých písmen__. Akciou nie je ani statická metóda, ani verejná
-metóda zdedená od predka `BaseController` (napr. `authorize()` či `setApp()`). Rovnako
+Ak súbor s triedou kontroléra neexistuje, alebo kontrolér nemá verejnú metódu s názvom akcie, framework zobrazí chybu _404 - Not Found_. Rovnako
 zareaguje, ak názov kontroléra alebo akcie v URL adrese nie je platný identifikátor (môže obsahovať len písmená bez diakritiky, číslice a podčiarnik
 a nesmie začínať číslicou). Ak sa vaša stránka nezobrazí, skontrolujte názov kontroléra a akcie v URL adrese, názov súboru a veľké a malé písmená.
 Ak máte v konfigurácii zapnuté zobrazovanie detailov chýb (`SHOW_EXCEPTION_DETAILS`), pod chybou sa zobrazí aj presný dôvod, napr. ktorý súbor
@@ -124,14 +120,14 @@ kontroléra sa nenašiel alebo ktorá akcia v kontroléri chýba.
 Kontrola platného identifikátora nie je samoúčelná. Hodnoty parametrov `c` a `a` zadáva používateľ a môže do nich napísať čokoľvek. Keďže framework
 z nich skladá názov triedy a metódy, musí zabezpečiť, aby sa do nich nedostalo nič nebezpečné (napr. cesta k inému súboru).
 
-> __Pozor!__ Ako akciu je možné cez parameter `a` zavolať __ľubovoľnú verejnú metódu__ vášho kontroléra. Pomocné metódy, ktoré nie sú akciami,
-> preto v kontroléri označte ako `private` alebo `protected`.
+> __Pozor!__ Ako akciu je možné cez parameter `a` zavolať __ľubovoľnú verejnú metódu__ kontroléra. Pomocné metódy, ktoré nie sú akciami, preto v kontroléri
+> označte ako `private` alebo `protected`.
 
 ## Časté chyby
 
-- __Nesprávne veľké a malé písmená v parametri `a`.__ Adresa `?a=Contact` skončí chybou 404, hoci metóda `contact()` existuje. Framework
-  vyžaduje presnú zhodu názvu akcie s názvom metódy, pretože podľa rovnakého názvu potom hľadá aj súbor pohľadu (a ten sa v Linuxe s iným
-  zápisom nenájde). Píšte preto názvy akcií v URL adrese presne tak, ako sú pomenované metódy.
+- __Nesprávne veľké a malé písmená v parametri `a`.__ Názvy metód v PHP nerozlišujú veľké a malé písmená, takže adresa `?a=Contact` zavolá metódu
+  `contact()`. Pohľad sa však hľadá podľa názvu z URL adresy, teda `App/Views/Home/Contact.view.php`. V _Docker_ kontajneri (Linux) taký súbor
+  neexistuje a stránka skončí chybou. Píšte preto názvy akcií v URL adrese presne tak, ako sú pomenované metódy.
 - __Viac veľkých písmen v parametri `c`.__ Framework mení na veľké len prvé písmeno. Adresa `?c=HOME` hľadá súbor `HOMEController.php`, ktorý
   v _Docker_ kontajneri neexistuje.
 - __Pohľad uložený v nesprávnom adresári.__ Pohľad akcie `contact` kontroléra `Home` musí byť presne v súbore `App/Views/Home/contact.view.php`.

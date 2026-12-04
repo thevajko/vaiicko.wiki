@@ -67,7 +67,7 @@ tvary, ale aj niektoré výnimky:
 | `Address`, `Status` | `addresses`, `statuses` |
 | `Person`, `Child` | `people`, `children` |
 | `News` | `news` |
-| `BlogPost` | `blogposts` (predvolená konvencia veľké písmená v strede názvu nezachová a podčiarnik nepridá; s konvenciou `SnakeConventions` vznikne `blog_posts`) |
+| `BlogPost` | `blogposts` (veľké písmená v strede názvu sa nezachovajú, podčiarnik sa nepridá) |
 
 > __Pozor!__ Pravidlá triedy `Inflect` nepokrývajú všetky slová a niekedy vytvoria nesprávny tvar (napr. z modelu `Human` vznikne tabuľka `humen`).
 > Ak si nie ste istí, aký názov tabuľky framework odvodí, alebo sa vám odvodený názov nepáči, nastavte ho v modeli priamo pomocou statického atribútu
@@ -154,7 +154,7 @@ konvencií, môžete ich v modeli nastaviť pomocou statických atribútov:
 ```php
 class Post extends Model
 {
-    protected static ?string $tableName = 'articles';        // názov DB tabuľky (namiesto odvodeného posts)
+    protected static ?string $tableName = 'blog_posts';      // názov DB tabuľky
     protected static ?string $primaryKey = 'post_id';        // názov stĺpca s primárnym kľúčom
     protected static array $columnsMap = [                   // mapovanie: stĺpec v DB => atribút modelu
         'post_id' => 'id',
@@ -175,14 +175,10 @@ Porovnanie oboch konvencií:
 
 | | `DefaultConventions` (predvolená) | `SnakeConventions` |
 |---|---|---|
-| model `BlogPost` → tabuľka | `blogposts` | `blog_posts` |
+| model `BlogPost` → tabuľka | `blogposts` | `blogposts` |
 | stĺpec → atribút | `createdAt` → `createdAt` (bez zmeny) | `created_at` → `createdAt` |
 | primárny kľúč | `id` | `id` |
 | cudzí kľúč na model `User` | `userId` | `user_id` |
-
-> __Poznámka:__ Do verzie 3.0.7 vytvárala aj `SnakeConventions` z modelu `BlogPost` tabuľku `blogposts`. Od verzie 3.1.0 sa názov najskôr
-> prevedie na `snake_case` a až potom na množné číslo, takže vznikne `blog_posts`. Ak máte staršiu databázu s tabuľkou `blogposts`, nastavte
-> v modeli `$tableName`.
 
 Konvenciu si zvoľte na začiatku projektu a dodržiavajte ju vo všetkých tabuľkách. Ak by ste potrebovali úplne vlastné pravidlá, môžete si vytvoriť
 triedu implementujúcu rozhranie `Framework\DB\IDbConvention` a nastaviť ju v konštante `DB_CONVENTIONS_CLASS`.

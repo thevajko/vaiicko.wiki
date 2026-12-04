@@ -32,9 +32,8 @@ namiesto neho zobrazí odkaz, cez ktorý môžete pokračovať, aby vypísané S
 ## Ako výpis vzniká
 
 Každý SQL príkaz, ktorý framework (alebo vy cez `Connection::getInstance()->prepare()`) vykoná, prechádza cez triedu `Framework\DB\DebugStatement`.
-Tá po vykonaní príkazu zaznamená jeho text do zoznamu (logu) v triede `Connection`, a to aj vtedy, keď sa príkaz nepodaril. Po odoslaní
-odpovede prehliadaču trieda `App` skontroluje konštantu `SHOW_SQL_QUERY` a ak je zapnutá, celý zoznam vypíše – ale len za HTML stránku alebo
-za stránku s odkazom pri presmerovaní. Iné odpovede (napr. JSON) nechá bez zmeny.
+Tá po vykonaní príkazu zaznamená jeho text do zoznamu (logu) v triede `Connection`. Po odoslaní odpovede prehliadaču trieda `App` skontroluje
+konštantu `SHOW_SQL_QUERY` a ak je zapnutá, celý zoznam vypíše.
 
 Framework pracuje s PDO v režime emulovaných pripravených príkazov – hodnoty parametrov dosadzuje do textu dopytu samotné PDO. Vďaka tomu výpis
 neobsahuje len zástupné znaky `?`, ale __skutočný dopyt aj s dosadenými hodnotami__, presne tak, ako ho dostal databázový server. Takýto dopyt
@@ -59,8 +58,7 @@ Výpis vám pomôže odhaliť typické problémy:
 
 | Čo vidíte vo výpise | Čo to znamená |
 |---|---|
-| Dopyt chýba úplne | Kód s dopytom sa vôbec nevykonal (napr. nesplnená podmienka v kontroléri alebo akcia skončila skôr). |
-| Posledný dopyt vo výpise a pod ním chybová stránka | Tento dopyt databáza odmietla. Porovnajte ho s textom výnimky _Query failed: ..._ |
+| Dopyt chýba úplne | Kód s dopytom sa vôbec nevykonal (napr. nesplnená podmienka v kontroléri), alebo sa dopyt nepodaril (pozri nižšie). |
 | `WHERE` porovnáva s prázdnou hodnotou, napr. `` `id`='0' `` | Parameter nedorazil – preklep v názve poľa formulára alebo GET parametra, `(int)` z prázdnej hodnoty dalo `0`. |
 | Ten istý dopyt sa opakuje mnohokrát s inou hodnotou | Problém N+1 dopytov – dopyt v cykle. Pozri [Načítanie dát do modelu](15-Načítanie-dát-do-modelu). |
 | `INSERT` namiesto očakávaného `UPDATE` | Model nebol načítaný metódou `getOne()`, ale vytvorený príkazom `new`. Pozri [Ukladanie modelu do DB](16-Ukladanie-modelu-do-DB). |
@@ -79,7 +77,7 @@ sequenceDiagram
     participant S as Aplikácia
     P->>S: POST ?c=post&a=save
     alt SHOW_SQL_QUERY = false
-        S-->>P: 302 + Location – prehliadač ihneď pokračuje
+        S-->>P: 301 + Location – prehliadač ihneď pokračuje
     else SHOW_SQL_QUERY = true
         S-->>P: odkaz „follow redirect“ + výpis dopytov
         P->>S: GET ?c=post&a=index (po kliknutí na odkaz)
@@ -88,14 +86,13 @@ sequenceDiagram
 
 ## Obmedzenia
 
-- __Neúspešný dopyt je vo výpise, ale chybu nevysvetlí.__ Dopyt, ktorý databáza odmietla (napr. syntaktická chyba, neexistujúci stĺpec), sa
-  zaznamená tiež – je posledný v zozname, pod chybovou stránkou. Samotnú príčinu však nájdete v texte výnimky, ktorý začína _Query failed:_
-  a obsahuje chybovú hlášku databázy. Podrobnosti o výnimke sa zobrazia, ak je zapnutá konštanta `SHOW_EXCEPTION_DETAILS` (pozri
+- __Neúspešný dopyt sa vo výpise neobjaví.__ Záznam do logu sa pridáva až po vykonaní príkazu. Ak databáza príkaz odmietne (napr. syntaktická
+  chyba, neexistujúci stĺpec), framework vyhodí výnimku skôr, ako sa dopyt zaznamená. Príčinu vtedy nájdete v texte výnimky, ktorý začína
+  _Query failed:_ a obsahuje chybovú hlášku databázy. Podrobnosti o výnimke sa zobrazia, ak je zapnutá konštanta `SHOW_EXCEPTION_DETAILS` (pozri
   [Ošetrovanie chýb](23-Ošetrovanie-chýb)).
-- __Pri JSON odpovediach sa výpis nezobrazí.__ Zoznam dopytov sa pripája len k HTML stránkam a presmerovaniam. Odpovede vo formáte JSON
-  (Web API, AJAX volania) zostanú platným JSON-om, ale dopyty vykonané pri ich spracovaní vo výpise neuvidíte. Pri ladení API si preto pomôžte
-  napr. dočasným pridaním `Connection::getQueryLog()` do JSON odpovede (pozri tip nižšie), alebo debuggerom (pozri [Tvorba Web API](28-Tvorba-Web-API)
-  a [JavaScript a AJAX](29-JavaScript-a-AJAX)).
+- __Výpis pokazí odpovede vo formáte JSON.__ Zoznam dopytov sa pripojí za __každú__ odpoveď, teda aj za JSON z Web API alebo z AJAX volania.
+  Takáto odpoveď už nie je platný JSON a JavaScript ju nedokáže spracovať. Pri ladení API preto výpis vypnite, alebo si odpoveď prezrite priamo
+  v záložke _Network_ vývojárskych nástrojov (pozri [Tvorba Web API](28-Tvorba-Web-API) a [JavaScript a AJAX](29-JavaScript-a-AJAX)).
 - __Výpis je až za celým HTML.__ Ak má stránka pätičku alebo pevne umiestnené prvky, výpis môže byť schovaný úplne dole pod nimi – posuňte stránku
   na koniec.
 
@@ -112,22 +109,22 @@ sequenceDiagram
 
 ## Časté chyby
 
-- __Zabudnuté zapnuté ladenie.__ Odovzdaná aplikácia s výpisom SQL dopytov prezrádza štruktúru databázy a presmerovanie v nej nefunguje automaticky.
-- __Ignorovanie textu výnimky.__ Neúspešný dopyt je síce posledný vo výpise, no príčinu (napr. _Unknown column_) prezradí až text výnimky.
-- __Hľadanie výpisu pri AJAX volaní.__ K JSON odpovediach sa výpis nepripája; dopyty z AJAX volania uvidíte až po ich zobrazení iným spôsobom.
+- __Zabudnuté zapnuté ladenie.__ Odovzdaná aplikácia s výpisom SQL dopytov prezrádza štruktúru databázy a nefunguje v nej presmerovanie ani AJAX.
+- __Hľadanie neúspešného dopytu vo výpise.__ Dopyt, ktorý skončil chybou, vo výpise nebude – čítajte text výnimky.
+- __Ladenie API so zapnutým výpisom.__ JavaScript hlási chybu parsovania JSON, pretože za JSON sa pripojil výpis dopytov.
 
 ## Zhrnutie
 
 - Výpis vykonaných SQL dopytov zapnete konštantou `SHOW_SQL_QUERY = true` v `App/Configuration.php`.
 - Výpis obsahuje skutočné dopyty s dosadenými hodnotami parametrov, ktoré môžete spustiť aj v _Admineri_.
 - Pri zapnutom ladení sa presmerovanie nevykoná automaticky, ale cez odkaz _follow redirect_.
-- Zaznamenajú sa aj neúspešné dopyty; výpis sa pripája len k HTML stránkam a presmerovaniam, JSON odpovede nemení. Pred odovzdaním ladenie vypnite.
+- Neúspešné dopyty vo výpise nie sú a výpis kazí JSON odpovede; pred odovzdaním ladenie vypnite.
 
 ## Otázky a úlohy na precvičenie
 
 1. Zapnite ladenie SQL dopytov a otvorte zoznam príspevkov. Koľko dopytov sa vykonalo a prečo je medzi nimi aj `DESCRIBE`?
-2. Uložte nový príspevok cez formulár. Ako vyzerá dopyt `INSERT`? Prečo v ňom chýba stĺpec `id`?
+2. Uložte nový príspevok cez formulár. Ako vyzerá dopyt `INSERT` a ktorý stĺpec má hodnotu `NULL`?
 3. Upravte existujúci príspevok a porovnajte dopyt `UPDATE` s dopytom `INSERT` z predchádzajúcej úlohy. Podľa čoho framework vie, ktorý riadok
    má zmeniť?
 4. Zobrazte zoznam 10 príspevkov s autorom pomocou `getOneRelated()`. Koľko dopytov na tabuľku `users` vidíte vo výpise? Vysvetlite prečo.
-5. Zámerne urobte v podmienke metódy `getAll()` preklep v názve stĺpca. Kde vo výpise nájdete chybný dopyt a kde príčinu chyby?
+5. Zámerne urobte v podmienke metódy `getAll()` preklep v názve stĺpca. Objaví sa dopyt vo výpise? Kde nájdete príčinu chyby?

@@ -241,12 +241,8 @@ Aplikácia nemá ako rozoznať, že žiadosť neodoslal používateľ vedome –
 autorizácia tu nepomôžu, pretože žiadosť je z pohľadu servera úplne legitímna.
 
 > __Poznámka:__ Moderné prehliadače k žiadostiam, ktoré iná stránka odošle metódou _POST_, často nepripoja cookies bez atribútu `SameSite`
-> (správajú sa, akoby mali hodnotu `Lax`). To útok sťažuje, ale nespoliehajte sa na to – správanie sa líši medzi prehliadačmi a ich verziami.
-> Vlastným cookies nastavte atribút `SameSite` explicitne, metóde `setCookie()` stačí odovzdať pole volieb, napr.
-> `$response->setCookie('theme', $theme, ['expires' => time() + 3600, 'httponly' => true, 'samesite' => 'Lax'])`
-> (pozri [Session a cookies](22-Session-a-cookies)).
-
-Framework proti CSRF útoku ochranu (token) neobsahuje. Ak ju chcete doplniť, každý formulár musí obsahovať náhodný token uložený v _session_, ktorý iná stránka nepozná. Útočník síce dokáže prinútiť prehliadač
+> (správajú sa, akoby mali hodnotu `Lax`). To útok sťažuje, ale nespoliehajte sa na to – správanie sa líši medzi prehliadačmi a ich verziami. Framework proti nemu ochranu neobsahuje. Ak ju chcete
+doplniť, každý formulár musí obsahovať náhodný token uložený v _session_, ktorý iná stránka nepozná. Útočník síce dokáže prinútiť prehliadač
 odoslať formulár, ale nedokáže si prečítať obsah vašej stránky (zabraňuje tomu pravidlo _Same-Origin Policy_ v prehliadači), a teda ani
 token, ktorý je v nej. Žiadosť bez správneho tokenu aplikácia odmietne. Jednoduchá pomocná trieda
 `App/Helpers/Csrf.php`:
@@ -296,14 +292,18 @@ Po prihlásení je vhodné zmeniť identifikátor _session_, aby útočník nemo
 fixation_). Útok funguje tak, že útočník najskôr sám navštívi aplikáciu a získa platný identifikátor session. Ten potom podstrčí obeti (napr.
 cez zraniteľnosť na inej subdoméne alebo na zdieľanom počítači). Keď sa obeť prihlási, prihlásenie sa zapíše do session s identifikátorom, ktorý
 útočník pozná – a útočník je zrazu prihlásený ako obeť. Ak sa pri prihlásení vygeneruje nový identifikátor, starý stratí platnosť a útok zlyhá.
+Framework to automaticky nerobí, môžete to však doplniť do vlastného autentifikátora:
 
-Framework sa o to stará sám: trieda `SessionAuthenticator` po úspešnom overení mena a hesla zavolá metódu `Session::regenerateId()` (ktorá
-použije PHP funkciu `session_regenerate_id(true)`) a až potom uloží identitu do session. Ak svoj autentifikátor odvodíte od triedy
-`SessionAuthenticator` (ako `DummyAuthenticator` alebo `DbAuthenticator` z kapitoly [Autentifikácia](25-Autentifikácia)), ochranu máte
-automaticky. Ak by ste písali úplne vlastnú implementáciu rozhrania `IAuthenticator`, nezabudnite po prihlásení zavolať
-`$app->getSession()->regenerateId()` sami.
-
-> __Poznámka:__ Automatické generovanie nového identifikátora po prihlásení je súčasťou frameworku od verzie 3.1.0.
+```php
+    public function login(string $username, string $password): bool
+    {
+        $logged = parent::login($username, $password);
+        if ($logged) {
+            session_regenerate_id(true);
+        }
+        return $logged;
+    }
+```
 
 ## Nahrávanie súborov
 
@@ -343,8 +343,8 @@ public const SHOW_SQL_QUERY = false;
 | Heslá | Vzorový autentifikátor overuje heslo cez `password_verify()`. | Pri registrácii ukladať len `password_hash()`. |
 | Autorizácia | Volá `authorize()` pred každou akciou. | Implementovať `authorize()` v každom kontroléri vrátane kontroly vlastníka. |
 | Mass assignment | `setFromRequest()` vyžaduje zoznam povolených atribútov. | Do `$fillable` nezaradiť citlivé atribúty. |
-| CSRF | Umožní nastaviť cookies s atribútom `SameSite` (`setCookie()` s poľom volieb). | Kontrolovať metódu _POST_, prípadne doplniť CSRF token. |
-| Session fixation | Po prihlásení vygeneruje nový identifikátor session (`SessionAuthenticator`). | Pri vlastnej implementácii `IAuthenticator` volať `regenerateId()` po prihlásení. |
+| CSRF | Nič. | Kontrolovať metódu _POST_, prípadne doplniť CSRF token. |
+| Session fixation | Nič. | Prípadne doplniť `session_regenerate_id(true)` po prihlásení. |
 | Chybové hlásenia | Detaily sa dajú vypnúť v konfigurácii. | Pred odovzdaním vypnúť `SHOW_EXCEPTION_DETAILS` a `SHOW_SQL_QUERY`. |
 
 ## Zhrnutie

@@ -109,8 +109,8 @@ async function loadPosts(url) {
 }
 ```
 
-> __Pozor!__ Nezabudnite na hlavičku `Accept`, ktorá obsahuje `application/json` (samotný typ, alebo v zozname, napr.
-> `application/json, text/plain`). Podľa nej framework spozná, že klient chce prípadnú chybu dostať vo formáte JSON, a nie ako HTML stránku.
+> __Pozor!__ Hlavičku `Accept` nastavte presne na hodnotu `application/json`. Podľa nej framework spozná, že klient chce prípadnú chybu dostať vo formáte
+> JSON, a nie ako HTML stránku.
 
 Všimnite si kontrolu `response.ok`. Funkcia `fetch()` vyhodí výnimku len vtedy, keď sa žiadosť vôbec nepodarí odoslať (napr. server nebeží).
 Odpoveď so stavovým kódom 404 alebo 500 je pre ňu „úspešne prijatá odpoveď“. Vlastnosť `ok` má hodnotu `true` len pri stavových kódoch

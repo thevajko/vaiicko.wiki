@@ -42,9 +42,8 @@ Ak zavoláte `delete()` na modeli, ktorý ešte nemá nastavený primárny kľú
 neurobí nič – v databáze nie je čo mazať.
 
 > __Pozor!__ Po zmazaní obsahuje objekt modelu stále svoje dáta (napr. text príspevku), takže ich môžete použiť napr. v potvrdzujúcej správe.
-> Po zmazaní však model už __nereprezentuje__ žiadny záznam v databáze (framework vynuluje interný atribút `$_dbId`). Ak by ste naň znova
-> zavolali `save()`, framework ho vloží ako nový záznam príkazom `INSERT` (s pôvodnou hodnotou primárneho kľúča). Takto napr. môžete
-> implementovať funkciu „Vrátiť späť“, bežne to však nepotrebujete. Toto správanie platí od verzie frameworku 3.1.0.
+> Model však už znova neukladajte – framework si ho stále pamätá ako načítaný z databázy, a tak by sa metóda `save()` pokúsila o `UPDATE`
+> neexistujúceho riadku a záznam by sa nevytvoril.
 
 ## Prečo nie obyčajným odkazom
 
@@ -91,7 +90,7 @@ use Framework\Http\HttpException;
             throw new HttpException(404); // Not Found
         }
 
-        if (!$this->user->isLoggedIn() || $post->getUserId() !== $this->user->getId()) {
+        if ($post->getUserId() !== $this->user->getId()) {
             throw new HttpException(403); // Forbidden – cudzí príspevok
         }
 
@@ -102,10 +101,8 @@ use Framework\Http\HttpException;
 ```
 
 Postupnosť krokov si zapamätajte, rovnaká sa opakuje vo väčšine akcií, ktoré menia dáta: __overiť metódu → načítať → overiť existenciu →
-overiť oprávnenie → vykonať → presmerovať__. Kontrola vlastníka porovnáva cudzí kľúč `userId` príspevku s identifikátorom prihláseného
-používateľa. Predpokladá teda, že tabuľka `posts` má stĺpec `userId` a identitou prihláseného používateľa je model `User` s metódou `getId()`
-(pozri [Autentifikácia](25-Autentifikácia)). Porovnávame identifikátor, nie meno, lebo identifikátor je jedinečný a nemení sa. Rovnaký spôsob
-kontroly vlastníka používajú aj kapitoly [Ukladanie modelu do DB](16-Ukladanie-modelu-do-DB) a [Autorizácia](26-Autorizácia). Presmerovanie na konci zodpovedá vzoru Post/Redirect/Get z kapitoly
+overiť oprávnenie → vykonať → presmerovať__. Kontrola vlastníka predpokladá, že tabuľka `posts` má stĺpec `userId` a že identitou prihláseného používateľa je model
+s metódou `getId()` (pozri [Autentifikácia](25-Autentifikácia)); viac o oprávneniach v kapitole [Autorizácia](26-Autorizácia). Presmerovanie na konci zodpovedá vzoru Post/Redirect/Get z kapitoly
 [Presmerovanie akcie](10-Presmerovanie-akcie).
 
 ```mermaid
